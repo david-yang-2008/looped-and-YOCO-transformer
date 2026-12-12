@@ -1,1 +1,1 @@
-some Transformers and training datas
+some Transformers with AdamW
