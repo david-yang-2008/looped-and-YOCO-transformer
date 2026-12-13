@@ -1,0 +1,71 @@
+{
+  "standard": {
+    "config": {
+      "mode": "standard",
+      "ffn_dim": 2048,
+      "seq": 512,
+      "batch": 1,
+      "accum": 32,
+      "world": 2,
+      "lr": 0.0003,
+      "seed": 9,
+      "precision": "bf16",
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+      "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+      "eval_batches": 8
+    },
+    "sha256": "cf4564b51b45bce052da2bc06e694735ebfcd24f8243550f1a33c9c5278c615b",
+    "step": 1000,
+    "training_val_ce": 1.818938970565796
+  },
+  "loop": {
+    "config": {
+      "mode": "loop",
+      "ffn_dim": 2048,
+      "seq": 512,
+      "batch": 1,
+      "accum": 32,
+      "world": 2,
+      "lr": 0.0003,
+      "seed": 9,
+      "precision": "bf16",
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+      "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+      "eval_batches": 8
+    },
+    "sha256": "ea28f3079ba1dbf87d809f8564cd8319d8d2457d6aa9db6d223161573ab55925",
+    "step": 1000,
+    "training_val_ce": 1.9463504552841187
+  },
+  "yoco": {
+    "config": {
+      "mode": "yoco",
+      "ffn_dim": 2048,
+      "seq": 512,
+      "batch": 1,
+      "accum": 32,
+      "world": 2,
+      "lr": 0.0003,
+      "seed": 9,
+      "precision": "bf16",
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+      "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+      "eval_batches": 8
+    },
+    "sha256": "a9d21f2311e5db0dc5d736e04f113c22354d4e99ad9552cb6b6fbc9671a356ca",
+    "step": 1000,
+    "training_val_ce": 1.9043408632278442
+  },
+  "environment": {
+    "python": "3.13.7",
+    "precision": "FP32",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.5.5",
+    "tokenizers": "0.23.3",
+    "threads": 4,
+    "device": "cpu"
+  }
+}

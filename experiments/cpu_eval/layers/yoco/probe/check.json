@@ -1,0 +1,10 @@
+{
+  "mode": "yoco",
+  "n": 77,
+  "max_error": 4.76837158203125e-07,
+  "batch": 6,
+  "threads": 4,
+  "torch": "2.15.0+cpu",
+  "checkpoint_sha256": "a9d21f2311e5db0dc5d736e04f113c22354d4e99ad9552cb6b6fbc9671a356ca",
+  "model_source": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+}

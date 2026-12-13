@@ -1,0 +1,10 @@
+{
+  "mode": "loop",
+  "n": 77,
+  "max_error": 4.76837158203125e-07,
+  "batch": 6,
+  "threads": 4,
+  "torch": "2.15.0+cpu",
+  "checkpoint_sha256": "ea28f3079ba1dbf87d809f8564cd8319d8d2457d6aa9db6d223161573ab55925",
+  "model_source": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+}

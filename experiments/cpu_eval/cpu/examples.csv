@@ -1,0 +1,24 @@
+﻿model,prompt,generated_tokens,early_eos,prompt_and_generation
+standard,Once upon a time,64,0,"Once upon a time, there was a little girl named Lily. She loved to play outside in the sun. One day, she saw a big, shiny thing in the sky. It was a big, shiny thing.
+Lily wanted to play with the thing, but she was scared. She wanted to play with"
+standard,"There was a small dog named Max. One day, Max found a red ball.",64,0,"There was a small dog named Max. One day, Max found a red ball. Max wanted to play with the ball, but he was too small. Max wanted to play with the ball, but he was too small. Max was sad.
+Max's mom saw Max and said, ""Max, you need to be careful. You can play with the ball too."" Max was happy and said"
+standard,"Lily and Tom went to the park. Suddenly, they heard a noise.",56,1,"Lily and Tom went to the park. Suddenly, they heard a noise. It was a big dog! The dog was scared. The dog was scared.
+""Help!"" Lily and Tom cried. ""The dog is scary!""
+The dog ran away. Lily and Tom ran away. They were safe. They were safe."
+loop,Once upon a time,64,0,"Once upon a time, there was a little girl named Lily. She loved to play outside in the sun. One day, she saw a big, scary monster. She wanted to play with it, but it was too big for her.
+Lily's mom saw her and said, ""Don't worry,"
+loop,"There was a small dog named Max. One day, Max found a red ball.",64,0,"There was a small dog named Max. One day, Max found a red ball. He wanted to play with it.
+Max went to the park and saw the ball. He wanted to play with it. He ran to the ball and tried to catch it. But he was too small. He was sad.
+Max saw his friend, the dog, and the dog. He was sad. He"
+loop,"Lily and Tom went to the park. Suddenly, they heard a noise.",64,0,"Lily and Tom went to the park. Suddenly, they heard a noise. It was a big dog. The dog was scared.
+""Help, help!"" Tom and Tom said. ""We are here to help you.""
+The dog was scared. He wanted to go home. He wanted to go home.
+""Let's go home,"" Tom said. ""But we"
+yoco,Once upon a time,64,0,"Once upon a time, there was a little girl named Lily. She loved to play outside and explore. One day, she went outside and saw a big tree. She was so excited to see what was inside. She ran up to the tree and started to climb.
+Suddenly, she saw a big tree."
+yoco,"There was a small dog named Max. One day, Max found a red ball.",64,0,"There was a small dog named Max. One day, Max found a red ball. He was very happy. He wanted to play with the ball.
+Max was very happy. He ran to the ball and jumped on the ball. He was so happy. He ran around the park with his friends. They played with the ball all day.
+Max was so happy. He had a new ball"
+yoco,"Lily and Tom went to the park. Suddenly, they heard a noise.",64,0,"Lily and Tom went to the park. Suddenly, they heard a noise. It was a loud noise. It was a loud noise.
+""Wow, look at that!"" Tom said. ""It is a big dog. It is a dog. It is a dog. It is a dog. It is a dog. It is a dog. It is a dog. It is a"

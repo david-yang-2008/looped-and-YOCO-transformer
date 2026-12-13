@@ -1,0 +1,510 @@
+[
+  {
+    "data": {
+      "stories": 100,
+      "median_tokens": 182.5,
+      "eligible": {
+        "32": 99,
+        "64": 99,
+        "128": 77,
+        "192": 15,
+        "256": 1,
+        "384": 0,
+        "512": 0
+      },
+      "evaluated": 77,
+      "subset_seed": 9,
+      "selected_sha256": "6b20ee3957c5bdf1cf7b003ebf6115dca41473626a442c303889ac7578fce724",
+      "original_rep4": 0.006174153715137326,
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "script_sha256": "713041795d86ea2ba4d86df433b7943d6654e47d238e1a52cefea6ae88e7bec0"
+    },
+    "source": {
+      "models.py": "2fcef8228f18ee6af12e167d73ac0b29cc061ca7a456a2a39ae24c2b00c8edbf",
+      "backbones.py": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+    },
+    "models": [
+      {
+        "label": "01_standard",
+        "config": {
+          "mode": "standard",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "cf4564b51b45bce052da2bc06e694735ebfcd24f8243550f1a33c9c5278c615b",
+        "tokens": 32768000
+      }
+    ],
+    "seed": 23,
+    "decode": "greedy",
+    "batch": 8,
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu"
+  },
+  {
+    "data": {
+      "stories": 100,
+      "median_tokens": 182.5,
+      "eligible": {
+        "32": 99,
+        "64": 99,
+        "128": 77,
+        "192": 15,
+        "256": 1,
+        "384": 0,
+        "512": 0
+      },
+      "evaluated": 77,
+      "subset_seed": 9,
+      "selected_sha256": "6b20ee3957c5bdf1cf7b003ebf6115dca41473626a442c303889ac7578fce724",
+      "original_rep4": 0.006174153715137326,
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "script_sha256": "713041795d86ea2ba4d86df433b7943d6654e47d238e1a52cefea6ae88e7bec0"
+    },
+    "source": {
+      "models.py": "2fcef8228f18ee6af12e167d73ac0b29cc061ca7a456a2a39ae24c2b00c8edbf",
+      "backbones.py": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+    },
+    "models": [
+      {
+        "label": "01_loop",
+        "config": {
+          "mode": "loop",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "ea28f3079ba1dbf87d809f8564cd8319d8d2457d6aa9db6d223161573ab55925",
+        "tokens": 32768000
+      },
+      {
+        "label": "02_yoco",
+        "config": {
+          "mode": "yoco",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "a9d21f2311e5db0dc5d736e04f113c22354d4e99ad9552cb6b6fbc9671a356ca",
+        "tokens": 32768000
+      }
+    ],
+    "seed": 0,
+    "decode": "greedy",
+    "batch": 8,
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu"
+  },
+  {
+    "data": {
+      "stories": 100,
+      "median_tokens": 182.5,
+      "eligible": {
+        "32": 99,
+        "64": 99,
+        "128": 77,
+        "192": 15,
+        "256": 1,
+        "384": 0,
+        "512": 0
+      },
+      "evaluated": 77,
+      "subset_seed": 9,
+      "selected_sha256": "6b20ee3957c5bdf1cf7b003ebf6115dca41473626a442c303889ac7578fce724",
+      "original_rep4": 0.006174153715137326,
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "script_sha256": "713041795d86ea2ba4d86df433b7943d6654e47d238e1a52cefea6ae88e7bec0"
+    },
+    "source": {
+      "models.py": "2fcef8228f18ee6af12e167d73ac0b29cc061ca7a456a2a39ae24c2b00c8edbf",
+      "backbones.py": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+    },
+    "models": [
+      {
+        "label": "01_standard",
+        "config": {
+          "mode": "standard",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "cf4564b51b45bce052da2bc06e694735ebfcd24f8243550f1a33c9c5278c615b",
+        "tokens": 32768000
+      }
+    ],
+    "seed": 23,
+    "decode": "sample",
+    "batch": 8,
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu"
+  },
+  {
+    "data": {
+      "stories": 100,
+      "median_tokens": 182.5,
+      "eligible": {
+        "32": 99,
+        "64": 99,
+        "128": 77,
+        "192": 15,
+        "256": 1,
+        "384": 0,
+        "512": 0
+      },
+      "evaluated": 77,
+      "subset_seed": 9,
+      "selected_sha256": "6b20ee3957c5bdf1cf7b003ebf6115dca41473626a442c303889ac7578fce724",
+      "original_rep4": 0.006174153715137326,
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "script_sha256": "713041795d86ea2ba4d86df433b7943d6654e47d238e1a52cefea6ae88e7bec0"
+    },
+    "source": {
+      "models.py": "2fcef8228f18ee6af12e167d73ac0b29cc061ca7a456a2a39ae24c2b00c8edbf",
+      "backbones.py": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+    },
+    "models": [
+      {
+        "label": "01_loop",
+        "config": {
+          "mode": "loop",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "ea28f3079ba1dbf87d809f8564cd8319d8d2457d6aa9db6d223161573ab55925",
+        "tokens": 32768000
+      },
+      {
+        "label": "02_yoco",
+        "config": {
+          "mode": "yoco",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "a9d21f2311e5db0dc5d736e04f113c22354d4e99ad9552cb6b6fbc9671a356ca",
+        "tokens": 32768000
+      }
+    ],
+    "seed": 23,
+    "decode": "sample",
+    "batch": 8,
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu"
+  },
+  {
+    "data": {
+      "stories": 100,
+      "median_tokens": 182.5,
+      "eligible": {
+        "32": 99,
+        "64": 99,
+        "128": 77,
+        "192": 15,
+        "256": 1,
+        "384": 0,
+        "512": 0
+      },
+      "evaluated": 77,
+      "subset_seed": 9,
+      "selected_sha256": "6b20ee3957c5bdf1cf7b003ebf6115dca41473626a442c303889ac7578fce724",
+      "original_rep4": 0.006174153715137326,
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "script_sha256": "713041795d86ea2ba4d86df433b7943d6654e47d238e1a52cefea6ae88e7bec0"
+    },
+    "source": {
+      "models.py": "2fcef8228f18ee6af12e167d73ac0b29cc061ca7a456a2a39ae24c2b00c8edbf",
+      "backbones.py": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+    },
+    "models": [
+      {
+        "label": "01_standard",
+        "config": {
+          "mode": "standard",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "cf4564b51b45bce052da2bc06e694735ebfcd24f8243550f1a33c9c5278c615b",
+        "tokens": 32768000
+      }
+    ],
+    "seed": 24,
+    "decode": "sample",
+    "batch": 8,
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu"
+  },
+  {
+    "data": {
+      "stories": 100,
+      "median_tokens": 182.5,
+      "eligible": {
+        "32": 99,
+        "64": 99,
+        "128": 77,
+        "192": 15,
+        "256": 1,
+        "384": 0,
+        "512": 0
+      },
+      "evaluated": 77,
+      "subset_seed": 9,
+      "selected_sha256": "6b20ee3957c5bdf1cf7b003ebf6115dca41473626a442c303889ac7578fce724",
+      "original_rep4": 0.006174153715137326,
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "script_sha256": "713041795d86ea2ba4d86df433b7943d6654e47d238e1a52cefea6ae88e7bec0"
+    },
+    "source": {
+      "models.py": "2fcef8228f18ee6af12e167d73ac0b29cc061ca7a456a2a39ae24c2b00c8edbf",
+      "backbones.py": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+    },
+    "models": [
+      {
+        "label": "01_loop",
+        "config": {
+          "mode": "loop",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "ea28f3079ba1dbf87d809f8564cd8319d8d2457d6aa9db6d223161573ab55925",
+        "tokens": 32768000
+      },
+      {
+        "label": "02_yoco",
+        "config": {
+          "mode": "yoco",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "a9d21f2311e5db0dc5d736e04f113c22354d4e99ad9552cb6b6fbc9671a356ca",
+        "tokens": 32768000
+      }
+    ],
+    "seed": 24,
+    "decode": "sample",
+    "batch": 8,
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu"
+  },
+  {
+    "data": {
+      "stories": 100,
+      "median_tokens": 182.5,
+      "eligible": {
+        "32": 99,
+        "64": 99,
+        "128": 77,
+        "192": 15,
+        "256": 1,
+        "384": 0,
+        "512": 0
+      },
+      "evaluated": 77,
+      "subset_seed": 9,
+      "selected_sha256": "6b20ee3957c5bdf1cf7b003ebf6115dca41473626a442c303889ac7578fce724",
+      "original_rep4": 0.006174153715137326,
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "script_sha256": "713041795d86ea2ba4d86df433b7943d6654e47d238e1a52cefea6ae88e7bec0"
+    },
+    "source": {
+      "models.py": "2fcef8228f18ee6af12e167d73ac0b29cc061ca7a456a2a39ae24c2b00c8edbf",
+      "backbones.py": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+    },
+    "models": [
+      {
+        "label": "01_standard",
+        "config": {
+          "mode": "standard",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "cf4564b51b45bce052da2bc06e694735ebfcd24f8243550f1a33c9c5278c615b",
+        "tokens": 32768000
+      }
+    ],
+    "seed": 25,
+    "decode": "sample",
+    "batch": 8,
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu"
+  },
+  {
+    "data": {
+      "stories": 100,
+      "median_tokens": 182.5,
+      "eligible": {
+        "32": 99,
+        "64": 99,
+        "128": 77,
+        "192": 15,
+        "256": 1,
+        "384": 0,
+        "512": 0
+      },
+      "evaluated": 77,
+      "subset_seed": 9,
+      "selected_sha256": "6b20ee3957c5bdf1cf7b003ebf6115dca41473626a442c303889ac7578fce724",
+      "original_rep4": 0.006174153715137326,
+      "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "script_sha256": "713041795d86ea2ba4d86df433b7943d6654e47d238e1a52cefea6ae88e7bec0"
+    },
+    "source": {
+      "models.py": "2fcef8228f18ee6af12e167d73ac0b29cc061ca7a456a2a39ae24c2b00c8edbf",
+      "backbones.py": "272d83001823f41214ecf3e026e6bcdcc79d3836a8ab7c6cf23a0fe20e343c66"
+    },
+    "models": [
+      {
+        "label": "01_loop",
+        "config": {
+          "mode": "loop",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "ea28f3079ba1dbf87d809f8564cd8319d8d2457d6aa9db6d223161573ab55925",
+        "tokens": 32768000
+      },
+      {
+        "label": "02_yoco",
+        "config": {
+          "mode": "yoco",
+          "ffn_dim": 2048,
+          "seq": 512,
+          "batch": 1,
+          "accum": 32,
+          "world": 2,
+          "lr": 0.0003,
+          "seed": 9,
+          "precision": "bf16",
+          "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+          "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+          "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+          "eval_batches": 8
+        },
+        "step": 1000,
+        "sha256": "a9d21f2311e5db0dc5d736e04f113c22354d4e99ad9552cb6b6fbc9671a356ca",
+        "tokens": 32768000
+      }
+    ],
+    "seed": 25,
+    "decode": "sample",
+    "batch": 8,
+    "device": "cpu",
+    "torch_version": "2.15.0+cpu"
+  }
+]
