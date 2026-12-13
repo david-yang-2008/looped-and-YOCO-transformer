@@ -1,6 +1,5 @@
+# **LOOPED-AND-YOCO-TRANSFORMER**
 ```text
-looped-and-YOCO-transformer/
-│
 ├── models/                  模型及训练代码
 ├── figures/                 三种模型架构图
 ├── experiments/             实验配置与结果
