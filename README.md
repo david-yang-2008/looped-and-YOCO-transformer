@@ -1,8 +1,6 @@
 # **LOOPED-AND-YOCO-TRANSFORMER**
 
-our team project : ## 在线体验
-
-[点击体验 YOCO-Loop 英文故事续写模型](https://david-yang-2008.github.io/looped-and-YOCO-transformer/)
+our team project :  https://david-yang-2008.github.io/looped-and-YOCO-transformer/
 
 模型在浏览器中使用访问者自己的 CPU 运行，首次使用需要下载模型。
 
