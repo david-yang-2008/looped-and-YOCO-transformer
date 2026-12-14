@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YOCO-Loop · 故事续写</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <header><span class="eyebrow">YOCO-LOOP 50M / INTERACTIVE DEMO</span><h1>让故事继续。</h1><p>输入一个英文开头，看看我们训练的模型会把它带向哪里。</p></header>
+  <section class="card" aria-label="故事生成">
+    <div class="card-head"><div><span class="label">STORY PROMPT</span><h2>从一句话开始</h2></div><span class="badge">本机 CPU 运行</span></div>
+    <label for="prompt">故事开头 <span>ENGLISH</span></label>
+    <textarea id="prompt" rows="4" spellcheck="false">Once upon a time, a little girl found a magic door</textarea>
+    <div class="controls"><div><label for="length">生成长度</label><select id="length"><option value="32">较短 · 32 tokens</option><option value="64" selected>适中 · 64 tokens</option><option value="96">较长 · 96 tokens</option></select></div><button id="generate">开始续写 <span>↗</span></button><button id="stop" class="secondary" hidden>停止</button></div>
+    <div class="status" role="status" aria-live="polite"><span class="dot"></span><span id="status">准备就绪。首次生成需要联网下载模型（约 64 MiB）。</span></div>
+    <progress id="progress" max="100" hidden></progress>
+  </section>
+  <section class="output card"><div class="card-head"><div><span class="label">GENERATED STORY</span><h2>故事</h2></div><button id="copy" class="copy" disabled>复制文字</button></div><p id="story" class="story placeholder">生成的故事将出现在这里。</p></section>
+  <footer><div><strong>在你的设备上生成</strong><p>页面需要联网打开，模型在浏览器中使用 CPU 运行。首次使用需要下载约 64 MiB 的模型；速度取决于你的设备。</p></div><div><strong>关于这个实验</strong><p>这是用于英文故事续写的研究模型，生成内容可能不准确或重复。</p></div></footer>
+</main>
+<script type="module" src="./app.js"></script>
+</body></html>
