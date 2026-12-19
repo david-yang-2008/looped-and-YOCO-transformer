@@ -4,10 +4,13 @@ our team project :  https://david-yang-2008.github.io/looped-and-YOCO-transforme
 
 模型在浏览器中使用访问者自己的 CPU 运行，首次使用需要下载模型。
 
+**[5,000 步实验数据与复核](experiments/kv_reuse_5000/)** · [22 组终评总表](experiments/kv_reuse_5000/runs.csv) · [三种子对比](experiments/kv_reuse_5000/summary/train_paired.csv) · [GPU 测速](experiments/kv_reuse_5000/benchmark/benchmarks.csv)
+
 ```text
 ├── models/                  模型及训练代码
 ├── figures/                 三种模型架构图
 ├── experiments/             实验配置与结果
+│   ├── kv_reuse_5000/       5,000 步训练、机制探针与单卡测速
 │   ├── training_loss.csv
 │   ├── validation_ppl.csv
 │   └── comparison.csv

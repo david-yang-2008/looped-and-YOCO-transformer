@@ -1,0 +1,19 @@
+{
+  "seed": 9,
+  "step": 5000,
+  "precision": "FP32",
+  "n_stories": 256,
+  "n_gradient_stories": null,
+  "device": "NVIDIA GeForce RTX 4090",
+  "torch_version": "2.5.1+cu121",
+  "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+  "checkpoint_sha256": {
+    "yoco": "930c390d0d4ffb2e375353d3bda5c2b99ba9be19411106e3084f3d006ac18224",
+    "loop": "a543f70dde1ed2967f57f2d9640932598c1b8761ec69fc336478df6fec62f13e",
+    "replay": "80cb55feb279b7a7f49ceb52390e8e860caf44d64af9bdd4bcb80587ed90267a",
+    "std8": "51967f7fa5bdb01fed1ca861b4024bd7d31b0f7c3de5eedb3661b8a1d48f4a62"
+  },
+  "query_start": 127,
+  "targets": 32,
+  "cutoff": 96
+}

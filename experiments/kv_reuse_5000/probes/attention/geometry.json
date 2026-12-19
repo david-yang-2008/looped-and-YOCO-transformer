@@ -1,0 +1,31 @@
+{
+  "5": {
+    "mean_mass": 0.5423118833899679,
+    "conditional_value_gap": 2.718407667527125,
+    "before_wo": 24.351214502087235,
+    "directional_gain": 0.6045485659899226,
+    "after_wo": 14.721491798690579,
+    "residual": 233.66095662522415,
+    "relative": 0.0630036444113241
+  },
+  "8": {
+    "mean_mass": 0.4549977392390423,
+    "conditional_value_gap": 4.648019706069573,
+    "before_wo": 44.38229969347528,
+    "directional_gain": 1.2570526978576004,
+    "after_wo": 55.790889595274926,
+    "residual": 324.9696073324724,
+    "relative": 0.17168033020919093
+  },
+  "ratio": {
+    "mean_mass": 0.8389964394563351,
+    "conditional_value_gap": 1.7098317377458596,
+    "before_wo": 1.8225908071103027,
+    "directional_gain": 2.079324587924926,
+    "after_wo": 3.789757883113267,
+    "residual": 1.3907741028968779,
+    "relative": 2.7249269754676857
+  },
+  "weights": "930c390d0d4ffb2e375353d3bda5c2b99ba9be19411106e3084f3d006ac18224",
+  "description": "Geometric means across 256 stories. Relative = before_wo * directional_gain / residual, using actual within-layer inputs and projections."
+}

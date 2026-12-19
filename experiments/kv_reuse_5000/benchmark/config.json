@@ -1,0 +1,35 @@
+{
+  "train_sha256": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+  "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+  "tokenizer_sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "torch": "2.5.1+cu121",
+  "cuda": "12.1",
+  "seed": 9,
+  "steps": 5000,
+  "weights": {
+    "std4": "2922dd22dad57be762dea59bda787e33b90cc39032c8ff8320da36b737de539a",
+    "std8": "51967f7fa5bdb01fed1ca861b4024bd7d31b0f7c3de5eedb3661b8a1d48f4a62",
+    "loop": "a543f70dde1ed2967f57f2d9640932598c1b8761ec69fc336478df6fec62f13e",
+    "loop_norm": "6fd835905d9e15cf29cff2d03124fdd28f3b37d93232dc852626ce8d51a49302",
+    "yoco_tied": "cc8caee0516556a5ff03c07c5a63edef49feb9d5e685196ecbd70f437e948300",
+    "yoco": "930c390d0d4ffb2e375353d3bda5c2b99ba9be19411106e3084f3d006ac18224",
+    "replay": "80cb55feb279b7a7f49ceb52390e8e860caf44d64af9bdd4bcb80587ed90267a"
+  },
+  "rounds": 7,
+  "prefill": 384,
+  "decode": 128,
+  "batches": [
+    1,
+    16,
+    64
+  ],
+  "inference": "FP32, teacher forcing, dynamic torch.cat cache, full prefill logits",
+  "training": "BF16 autocast, FP32 masters, AdamW, batch 4 x 16 x 512",
+  "timing": "CUDA synchronized perf_counter; repeated round medians and MAD",
+  "warmup": "each slot: prefill + 8 decode per batch, 1 full train update",
+  "timed": "each slot: 1 prefill + 128 decode per batch, 2 train updates on a disposable model",
+  "memory": "PyTorch max_memory_allocated in MiB, including model and input IDs",
+  "training_repetition": "training columns repeat for each inference B; only 7 train slots per model",
+  "limits": "No direct HBM counters. Speed includes model, dynamic cache and Python overhead."
+}
