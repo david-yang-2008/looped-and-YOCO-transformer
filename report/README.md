@@ -1,60 +1,60 @@
 # 第 9 题 · 循环 Transformer 中的参数共享与跨轮 KV 复用
 
-[前两问修订稿 PDF](q9.pdf) · [可编辑的 LaTeX](q9.tex) · [正式训练代码](../experiments/kv_supplement/DLOPT9/training/) · [22 组终评](../experiments/kv_reuse_5000/runs.csv) · [三种子 FFN 实验](../experiments/ffn_gate/)
+[前两问 PDF](q9.pdf) · [LaTeX 源码](q9.tex) · [正式训练代码](../experiments/kv_supplement/DLOPT9/training/) · [22 组终评](../experiments/kv_reuse_5000/runs.csv)
 
-本稿基于 [b6d1111 的实验归档](https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/b6d11110da69258c64e55bd3a59151bea3e103a8/experiments)，覆盖任务一和任务二（a、b）。**第 1–15 页是正式分析，第 16–19 页是早期探索，第 20 页列来源并留出分工栏。** 原有实验报告、补充报告和实验记录均保留。分工需由组员确认，第三问留作选做。
+本稿覆盖任务一和任务二（a、b）。正式分析以 [5,000 步实验归档](../experiments/kv_reuse_5000/)为主。另用独立训练的 1,000 步权重检查结论的适用范围。分工待组员确认，第三问为选做。
 
-## 三个问题
+## 先看三个结果
 
-1. **同样训练 163,840,000 个目标，回放能省多少？** 第 2–7 页区分物理参数、调用次数与缓存组数。先控制分轮归一化，再比较三种读取。Replay 比分轮重算少存一半 KV，三种子终评 PPL 低 0.86%–1.07%。RTX 4090、FP32 推理、批量 64 下，解码峰值降 46.65%，整段峰值降 9.58%。这里取两列各自中位数的比。
-2. **梯度略为反向，会不会严重抵消？** 第 8–9 页用相同 8 篇故事比较四对输出投影。统一读末层的前三块余弦绝对值都小于 0.02。另用 64 篇计算两轮梯度合并的交叉项，前三块平方范数相对正交基准最多减少约 1.41%。64 篇归档里的重算模型共用增益。
-3. **第二轮的哪次读取改变了预测？** 第 10–14 页从整轮遮挡追到输出投影和前馈分支。种子 9 上，遮第二轮对前缀的直接读取，Replay 相对重算的 CE 差从 −0.02360 变为 −0.00021，相对末层共享的差从 −0.00817 变为 −0.00711。三个种子上，恢复本层门值都未明显缩小末层共享第 8 和第 5 次的损失差。这些干预未完全解释 Replay 相对末层共享的终评优势。
+1. **缓存减半，实际省多少？** 同为四个物理块调用两轮、分轮归一化、训练 163,840,000 个目标，逐层回放（Replay）相对重算（Loop_norm）的终评困惑度在三个种子上低 0.86%–1.07%。RTX 4090 上用 FP32 推理、批量 64 时，解码峰值降 46.65%，整段峰值降 9.58%。这里比较各自的七轮中位数。
+2. **梯度从哪里回去？** 第二轮统一读取首轮 D 的 KV（YOCO）时，第 50 步前三块输出投影的跨轮梯度余弦平均仅 0.003。D 以第三块的输出写入 KV，因此缓存能直接把梯度传给 D 的键、值投影，却绕开 D 的查询、输出投影和前馈网络。[路径分解](paths/)检验了这一预测。
+3. **遮住前文，前后两轮的损失差多大？** 种子 9 的 256 篇故事中，用遮后四次的损失增量减遮前四次的增量。重算为 +0.00112，YOCO 为 +0.03933，Replay 为 +0.04079，标准八层为 +0.10908 nat/目标。两种复用方式的均值接近，这个指标单独解释不了 Replay 的终评优势。[逐篇检验](stage/)同时报告例外、拆分和早期反证。
 
-上面的遮挡结果按故事配对，只描述指定权重在 256 篇故事上的表现。独立终评另用 192 个连续验证块。每个种子重用同一组故事。三个种子没有提供 768 篇独立样本。
+## 从报告查到原始证据
 
-## 按页核对
+| 研究问题 | 复核入口 |
+|---|---|
+| 文献、写入位置、参数量和训练协议 | [六篇文献](../experiments/kv_supplement/literature.md) · [模型](../experiments/kv_supplement/DLOPT9/training/net.py) · [语料](../experiments/kv_supplement/DLOPT9/training/prepare_data.py) · [基线训练](../experiments/kv_supplement/DLOPT9/training/train.py) · [补充训练](../experiments/kv_supplement/train_ext.py) |
+| 终评、吞吐、显存和梯度裁剪 | [多种子比较](../experiments/kv_reuse_5000/summary/) · [单卡测速](../experiments/kv_reuse_5000/benchmark/) · [稳定性](../experiments/kv_reuse_5000/probes/stability/) |
+| 表 4、5、5a 至 5c 的训练时点和梯度路径 | [固定 8 篇](../experiments/kv_reuse_5000/seed9/gradients.csv) · [终步 64 篇梯度与 256 篇表示](../experiments/kv_reuse_5000/probes/representations/) · [转角推导与复算](paths/) |
+| 表 6、6a、6b 的前后差、稳健性与第 8 减第 4 次拆分 | [正式逐篇原表](../experiments/kv_reuse_5000/seed9/interventions.csv) · [配对统计与字段](stage/) |
+| 表 7 的窗口对照，表 7a 至 7d 的读法与路径验证 | [窗口](../experiments/kv_reuse_5000/windows/) · [另取 256 篇复验](early/) · [固定权重切换读法](stage/) |
+| 表 8、8a 的输出投影与前馈门值，遮挡后的模型差 | [注意力与写回](../experiments/kv_reuse_5000/probes/attention/) · [三种子前馈干预](../experiments/ffn_gate/) · [配对复算](recompute.py) |
+| 早期探索中的掩码、远词和 Lucy 个例 | [九张脱敏小表和复算说明](pilot/) |
 
-| 页 | 内容 | 原始记录或对应代码 |
-|---|---|---|
-| 2–3 | 六篇文献、KV 写入点与循环扩展 | [文献定位及原文链接](../experiments/kv_supplement/literature.md) · [net.py](../experiments/kv_supplement/DLOPT9/training/net.py) |
-| 4–5 | 七个主配置、优化器与分轮增益对照 | [train.py](../experiments/kv_supplement/DLOPT9/training/train.py) · [train_ext.py](../experiments/kv_supplement/train_ext.py) · [prepare_data.py](../experiments/kv_supplement/DLOPT9/training/prepare_data.py) |
-| 6–7 | 终评、训练曲线、三档批量测速、裁剪 | [训练](../experiments/kv_reuse_5000/summary/) · [测速](../experiments/kv_reuse_5000/benchmark/) · [稳定性](../experiments/kv_reuse_5000/probes/stability/) |
-| 8–9 | 8 篇训练轨迹、64 篇分轮梯度、256 篇表示 | [基线探针](../experiments/kv_reuse_5000/seed9/) · [扩大样本](../experiments/kv_reuse_5000/probes/representations/) |
-| 10–12 | 逐故事遮挡、回放与两个参照的差值、窗口 | [interventions.csv](../experiments/kv_reuse_5000/seed9/interventions.csv) · [窗口明细](../experiments/kv_reuse_5000/windows/) |
-| 13–14 | 内容方向、输出投影增益、门值与内容分别恢复 | [几何分解](../experiments/kv_reuse_5000/probes/attention/) · [三种子数据](../experiments/ffn_gate/) |
-| 15–19 | 正式复验留空项与独立 1,000 步探索 | [早期脱敏小表及复算说明](pilot/) |
+终评用 192 个连续验证块。机制探针另按故事配对，每篇计分末 32 个目标。三个种子重复使用同一批故事，不能当成 768 篇独立样本。
 
 ## 在仓库根目录复算
 
-第一条只用标准库。后两条建议 Python 3.10 以上、NumPy 1.26 或更新、pandas 2 或更新，无需 GPU、网络和模型权重。
+以下命令读取现有数据，无需 GPU、网络或模型权重。建议 Python 3.10 以上、NumPy 1.26 以上、pandas 2 以上。前两条仅用标准库。请用新的输出目录，避免覆盖已生成的同名统计表。
 
 ```bash
 python experiments/kv_reuse_5000/verify.py
-python report/recompute.py --out results/q9
+python report/paths/gradient_paths.py --out results/q9/paths
+python report/recompute.py --out results/q9/main
+python report/stage/contrast.py --out results/q9/stage
 python report/pilot/verify.py
 ```
 
-[recompute.py](recompute.py) 读取 CSV 和配置，不执行训练。省略 `--out` 只打印结果。指定新目录可保存复算表，已有同名 CSV 会更新。
+- [gradient_paths.py](paths/gradient_paths.py) 输出 `history8.csv`、`angles64.csv`。[contrast.py](stage/contrast.py) 输出 `formal.csv`、`early.csv`、`switched.csv`、`patched.csv`。仅核对正式数据可加 `--formal-only`。
+- [recompute.py](recompute.py) 的 `grad8_cosine.csv`、`grad64_kappa_pct.csv`、`paired_layers.csv` 分别复算跨轮余弦、合并梯度平方范数相对正交基准的变化、表示相似度。`paired_5000.csv` 复算分轮与相邻调用的干预差。`paired.csv` 另算遮挡后的模型差、窗口和前馈恢复。
+- 正式逐篇比较按故事哈希排序。`contrast.py` 和 `paired_5000.csv` 使用 Python 随机数生成器配对重抽 5,000 次。`paired.csv` 使用 NumPy 重抽 10,000 次。两者均取种子 966、2.5% 和 97.5% 分位数。原字段 `ce128` 是末 32 个目标的正常 CE。`masked_last4` 是遮后四次后的模型间 CE 差，`change_last4` 是该差值相对正常条件的变化。
 
-- `grad8_cosine.csv`、`grad64_kappa_pct.csv`、`paired_layers.csv` 分别对应同批梯度、合并时平方范数的百分比变化、两轮表征相似度。余弦对均值梯度计算。
-- `paired_5000.csv` 用 Python 随机数生成器复现原表 6、7 的 5,000 次配对重抽。`paired.csv` 用 NumPy default_rng 重抽 10,000 次，给出图 3a 的补充对照及 FFN 恢复复算。均按故事哈希排序，种子 966，百分位区间 2.5% 至 97.5%。重抽次数和实现不同，区间端点会有小幅差别。
-- 图 3a 在每篇故事内先算模型差。原始列 `ce128` 是末 **32** 个目标的正常 CE，其余遮挡列是增量。`masked_last4` 是第二轮遮挡后的两模型 CE 差，`change_last4` 是这个差相对正常条件移动了多少。原始列的含义见 [probes.py](../experiments/kv_supplement/DLOPT9/training/probes.py)。
+## 补充建议落实情况
 
-## 建议逐项落实情况
-
-| 编号 | 本次处理 | 仍需的条件 |
+| 编号 | 已完成 | 尚缺或需注意 |
 |---|---|---|
-| A1、A2 | 对照正式源码，补学习率、初始化、优化器、注意力和分词器。复算检查 22 组语料与分词器哈希 | 历史分词库安装版本未保留，0.23.3 为复现说明指定版 |
-| A3 | 区分已有的 BF16 训练、FP32 推理与理论容量。增加 [BF16 测速入口](BF16.md) | 原始 7 份终步权重和可用的 BF16 GPU |
-| A4 | 已有 H4 与 H8 有效秩。提供 [八次调用测量](PROBES.md) | 其余六处的正式值需原权重 |
-| A5 | 从原始梯度表补入分轮重算四对梯度，并分开 8 篇和 64 篇。增加 [扩大样本的入口](PROBES.md) | 64 篇分轮重算仍缺 |
-| A6 | 固定 8 篇，比较第 50、250、1,000、2,500、5,000 步 | 更细的时间变化需相应中间检查点 |
-| A7 | 补 K、V 和隐藏状态余弦、读法间遮挡对照。提供[逐次替换脚本](PROBES.md) | 正式模型的 K、V 单独和联合替换待测 |
-| A8 | 核对首位置权重及仅遮前八个位置的代价 | 截取窗口的开头和整篇开头应分开解释 |
-| A9 | [早期脱敏结果](pilot/)与[正式复验入口](RETRIEVAL.md)分列，早期权重已在 CPU 上复核 893 个目标 × 7 种来源 | 正式权重尚未复验，早期 T 组与正式机制探针样本分开 |
-| A10 | 复算种子 19 全部 192 块与 256 篇故事，另核对种子 9 故事配对 | 种子 9 无逐块明细，不能从终评均值恢复 |
+| A1、A2 | 核对学习率、优化器、初始化、注意力、分词器和 22 组数据哈希 | 历史分词库安装版本未公开，0.23.3 为复现说明指定版 |
+| A3 | 区分 BF16 训练、FP32 推理与理论容量，提供 [BF16 测速入口](BF16.md) | BF16 推理实测需要七份原始权重和 GPU |
+| A4 | 已有 H4、H8 有效秩，提供[八次调用测量](PROBES.md) | 另六处正式值待测 |
+| A5 | 补入分轮重算的四对梯度，复算缓存路径转角 | 64 篇的重算对照为共用增益的 Loop，[分轮重算](PROBES.md)仍待补 |
+| A6 | 同 8 篇比较 50、250、1,000、2,500、5,000 步 | 仅终步有 64 篇路径分解 |
+| A7 | 补表示相似度、遮挡对照和早期切换读法 | 正式权重[单换 K、单换 V 及联合替换](PROBES.md)待测 |
+| A8 | 核对首位置注意力与只遮前八个位置的代价 | 取样窗口首位可能在故事中间 |
+| A9 | [早期远词复核](pilot/)覆盖 893 个目标、七种来源 | [正式权重复验](RETRIEVAL.md)待测，T 组另取样 |
+| A10 | 核对种子 19 全部 192 块和 256 篇，另核种子 9 的故事配对 | 种子 9 没有逐块明细 |
 
-补测脚本可使用小模型自检。自检仅验证实现。正式权重、原始语料和优化器状态均未上传。训练入口和完整依赖见[正式复现实验说明](../experiments/kv_supplement/)。
+[正式训练与补测环境](../experiments/kv_supplement/)另需 PyTorch。以下命令只用合成小模型自检。真实权重、语料和优化器状态未上传。
 
 ```bash
 python -B report/benchmark_bf16.py --self-test
@@ -62,11 +62,6 @@ python -B report/probes_extra.py --self-test
 python -B report/retrieval.py --self-test
 ```
 
-## 编译
+## 编译 PDF
 
-在 `report/` 目录用 XeLaTeX 连续编译两次。图形均在源码中，字体优先使用宋体与微软雅黑，另有 Fandol 回退设置。不同字体下请检查分页。
-
-```bash
-xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error q9.tex
-xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error q9.tex
-```
+在 `report/` 下执行两次 `xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error q9.tex`。图形内嵌在源码中，优先使用宋体和微软雅黑，缺少时回退至 Fandol。更换字体后请检查分页。
