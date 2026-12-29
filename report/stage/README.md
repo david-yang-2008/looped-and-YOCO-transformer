@@ -56,6 +56,32 @@ gap    = edge + other + nonadd
 
 `residual = both − h_only − kv_only`，`restore_kv = both − h_only`，`restore_h = both − kv_only`。程序逐批核对两路输入来自同一次计算时能复原对应的 CE，并核对前 127 个位置的 KV 不变。只变 KV 的操作改变的是末 32 个位置受首轮遮挡影响后的内容。重算模型中后四次 KV 依赖输入状态，固定它们会主动阻断下游变化。表中差值不能解释为两个独立分量的唯一贡献。
 
+## 复核图 6 的平均降幅与逐篇计数
+
+只用 `patch_kv.csv` 的 `h_only` 列，按训练权重分别对照同一篇故事的两种运行读法。降幅等于 1 减去两种读法的平均代价之比。分母是同权重按重算运行时的平均额外损失。以下代码可从仓库根目录运行。
+
+```python
+import csv
+from statistics import mean
+
+with open("report/stage/patch_kv.csv", encoding="utf-8") as file:
+    rows = list(csv.DictReader(file))
+for weights in ("loop", "yoco"):
+    base, shared = [
+        {int(r["id"]): float(r["h_only"]) for r in rows
+         if r["weights"] == weights and r["route"] == route}
+        for route in ("loop", "yoco")
+    ]
+    assert base.keys() == shared.keys() and len(base) == 64
+    reduction = 1 - mean(shared.values()) / mean(base.values())
+    lower = sum(shared[i] < base[i] for i in base)
+    print(weights, f"{reduction:.1%}", f"{lower}/64")
+# loop 24.0% 45/64
+# yoco 29.1% 50/64
+```
+
+图 6 比较的是首轮扰动带来的增量。表 7b 另列正常预测的 CE。在表 7c 中，前段受阻后再遮后段的代价等于 `formal.csv` 同一模型的 `all8` 均值减 `front` 均值。
+
 ## 有原权重时从头重跑早期干预
 
 另需 PyTorch、原验证流和组内早期 CPU 包的 `standard_best.pt`、`loop_best.pt`、`yoco_best.pt`。用实际路径替换示例参数。三个推理脚本均在 CPU 上以 FP32 运行，校验输入哈希，并对首个样本比较简化计算和全序列结果。
