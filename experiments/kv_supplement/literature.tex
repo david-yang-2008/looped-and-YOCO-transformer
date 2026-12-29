@@ -1,0 +1,73 @@
+% Standalone section fragment. XeLaTeX with xeCJK, amsmath, array, booktabs and hyperref.
+% Article numbers coincide with the course handout (pp. 11--12) and main report.
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.22}
+{\large\bfseries 循环深度、参数共享与 KV 来源}\par
+设第 $i$ 次调用使用物理层 $p(i)$，读取第 $s(i)$ 次调用写入的 KV。
+即使 $p(i)=p(j)$，两次输入通常不同，重新投影也会产生不同的键和值。
+若 $s(i)=s(j)$，两个查询则可从同一份历史中提取不同的信息。
+下表比较六篇工作的读写路径与资源约束，编号沿用原报告，点击编号可查阅原文。
+
+\begin{center}
+\small
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{.155\linewidth}
+  >{\raggedright\arraybackslash}p{.223\linewidth}
+  >{\raggedright\arraybackslash}p{.255\linewidth}
+  >{\raggedright\arraybackslash}p{.310\linewidth}@{}}
+\toprule
+工作 & 参数与计算 & 信息传递与缓存 & 表达能力与扩展限制 \\
+\midrule
+YOCO \href{https://arxiv.org/pdf/2405.05254}{[1]} &
+自解码器先编码，交叉解码器各层独立生成查询，无需循环。 &
+自解码器输出投影为全局 KV，供上层共享。前段另保留局部或递归状态。 &
+全局检索得以保留。推理时预填充可提前结束，训练全部目标还需后段计算。 \\
+\addlinespace
+CLA \href{https://arxiv.org/pdf/2405.12981}{[2]} &
+相邻层分组，各层保留查询与前馈计算。 &
+组内首层写入 KV，其余层复用。可与多查询或分组查询注意力结合。 &
+等宽且层数为偶数时，两层一组使缓存减半。训练还需保留隐状态与前馈激活。 \\
+\addlinespace
+MoR \href{https://arxiv.org/pdf/2507.10524}{[3]} &
+复用层栈，按 token 路由到不同递归深度。 &
+按轮缓存只保留活跃位置，首轮共享则可检索完整历史。 &
+若活跃位置数为 $k$，两种策略的位置对数上界分别为 $k^2$ 与 $kT$。质量排序依赖路由方式。 \\
+\addlinespace
+SMELT \href{https://arxiv.org/pdf/2609.01343}{[4]} &
+在稀疏 MoE 中将中间一半层执行两轮，调整宽度与专家数。 &
+通过头维度或 GQA 比例匹配缓存量，不要求跨轮读取同一张量。 &
+近似匹配每词元 FLOPs、非嵌入参数和 KV 后比较四个规模，观察到第二轮对起始位置的注意力减弱。 \\
+\addlinespace
+Ekbote 等 \href{https://arxiv.org/pdf/2610.40325}{[5]} &
+稠密模型比较全栈和中段循环，改变轮数与轮间传递。 &
+并行变体可沿相邻位置传递状态。G-SWA 将首轮全局记忆与各轮私有窗口门控融合。 &
+固定参数时全栈通常占优，限制训练计算量时中段回报较好。过多轮次可能饱和或失稳。 \\
+\addlinespace
+KV Replay \href{https://arxiv.org/pdf/2611.19446}{[6]} &
+同一层在多轮中重复调用，训练与推理采用同一读写规则。 &
+每 $s$ 轮的首轮写入，后续轮读对应层。$m$ 层、$R$ 轮的循环段需 $m\lceil R/s\rceil$ 组 KV。 &
+其表 2 中，按回放规则训练的模型在对应策略下优于仅在推理阶段压缩的模型。 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{本实验如何隔离变量。}
+四层各执行两轮时，第二轮可逐次重算、统一读取首轮末层，或回放对应层。
+后两者的写入来源分别为 $(4,4,4,4)$ 和 $(1,2,3,4)$，均需四组缓存。
+本实验的末层 KV 由 $h_3$ 归一化后投影得到，首轮仍保存四层完整历史。
+原始 YOCO 从自解码器的输出生成全局 KV，其预填充收益需另行验证。
+
+\textbf{成本如何拆分。}
+设 $C$ 为总调用次数，$G$ 为独立写入次数，批量为 $B$，长度为 $T$，
+模型宽度为 $d$，每元素占 $b$ 字节，则普通多头注意力缓存为 $2BTdGb$ 字节。
+仅计注意力投影和 SwiGLU 的前向矩阵乘加，每个 token 的成本为
+\[
+ C(2d^2+3dd_f)+2Gd^2 .
+\]
+取 $C=8$、$d_f=4d$，当 $G$ 从 8 降到 4，缓存减半，上式却只从 $128d^2$ 降到
+$120d^2$，降幅为 $6.25\%$。该估算未计注意力矩阵、词表投影、归一化、反向和优化器，
+不能按缓存比例推断训练吞吐或峰值显存。
+\par\endgroup

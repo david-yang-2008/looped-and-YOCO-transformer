@@ -1,0 +1,97 @@
+[
+  {
+    "id": "P0-1",
+    "phase": "P0",
+    "status": "done"
+  },
+  {
+    "id": "P0-2",
+    "phase": "P0",
+    "status": "done"
+  },
+  {
+    "id": "P0-3",
+    "phase": "P0",
+    "status": "done"
+  },
+  {
+    "id": "P0-4",
+    "phase": "P0",
+    "status": "done"
+  },
+  {
+    "id": "P1-loop_s19",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-loop_norm_s19",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-yoco_tied_s19",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-yoco_s19",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-replay_s19",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-loop_s29",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-loop_norm_s29",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-yoco_tied_s29",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-yoco_s29",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P1-replay_s29",
+    "phase": "P1",
+    "status": "done"
+  },
+  {
+    "id": "P2-local_last_s19",
+    "phase": "P2",
+    "status": "done"
+  },
+  {
+    "id": "P2-local_first_s19",
+    "phase": "P2",
+    "status": "done"
+  },
+  {
+    "id": "P2-pair",
+    "phase": "P2",
+    "status": "done"
+  },
+  {
+    "id": "P3-report",
+    "phase": "P3",
+    "status": "done"
+  },
+  {
+    "id": "P3-pack",
+    "phase": "P3",
+    "status": "done"
+  }
+]

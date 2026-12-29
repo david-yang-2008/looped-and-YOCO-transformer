@@ -1,0 +1,42 @@
+{
+  "events": [
+    {
+      "step": 1129,
+      "period1": 1,
+      "period2": 723,
+      "longest": 723,
+      "period": 2,
+      "first": 26348,
+      "stop": 27071,
+      "sequence_first": 52,
+      "sequence_last": 53,
+      "yoco": 1.565064549446106,
+      "std8": 1.4426921606063845,
+      "loop": 1.479325771331787,
+      "replay": 1.5122898817062378,
+      "rank_all": 1,
+      "ties": 1,
+      "control_max": 8
+    },
+    {
+      "step": 2001,
+      "period1": 551,
+      "period2": 551,
+      "longest": 551,
+      "period": 1,
+      "first": 1284,
+      "stop": 1835,
+      "sequence_first": 3,
+      "sequence_last": 4,
+      "yoco": 2.2010273933410645,
+      "std8": 1.3963360786437988,
+      "loop": 1.9964251518249512,
+      "replay": 1.5936752557754517,
+      "rank_all": 2,
+      "ties": 1,
+      "control_max": 22
+    }
+  ],
+  "median": 4.0,
+  "protocol": "Longest contiguous constant or 2-periodic input substring in each batch of 32,768 tokens. Boundaries between sequences retained for location, not model context. Post hoc."
+}

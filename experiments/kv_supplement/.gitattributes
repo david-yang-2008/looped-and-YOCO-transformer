@@ -1,0 +1,6 @@
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.tex text
+*.pdf binary
+DLOPT9/training/tokenizer.json -text

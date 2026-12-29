@@ -6,11 +6,15 @@ our team project :  https://david-yang-2008.github.io/looped-and-YOCO-transforme
 
 **[5,000 步实验数据与复核](experiments/kv_reuse_5000/)** · [22 组终评总表](experiments/kv_reuse_5000/runs.csv) · [三种子对比](experiments/kv_reuse_5000/summary/train_paired.csv) · [GPU 测速](experiments/kv_reuse_5000/benchmark/benchmarks.csv)
 
+**[KV 补充报告（9 页）](experiments/kv_supplement/artifacts/补充报告.pdf)** · [训练、探针与报告源码](experiments/kv_supplement/) · [FFN 门控检验与逐故事数据](experiments/ffn_gate/)
+
 ```text
 ├── models/                  模型及训练代码
 ├── figures/                 三种模型架构图
 ├── experiments/             实验配置与结果
 │   ├── kv_reuse_5000/       5,000 步训练、机制探针与单卡测速
+│   ├── kv_supplement/       KV 补充报告、实验代码与复核说明
+│   ├── ffn_gate/            FFN 门控检验与三个种子的逐故事数据
 │   ├── training_loss.csv
 │   ├── validation_ppl.csv
 │   └── comparison.csv
