@@ -1,0 +1,635 @@
+% !TeX program = xelatex
+% 第9题课程报告。UTF-8，推荐 XeLaTeX 编译两次。所有图均在本文内，超链接非编译所需。
+% 检索 \todoCell 可定位待复验的数据格。表中已填数值的来源列在文末。
+\documentclass[UTF8,11pt,zihao=-4,fontset=none,scheme=plain]{ctexart}
+\usepackage[a4paper,left=21mm,right=21mm,top=23mm,bottom=22mm,headheight=25pt,headsep=4mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,tabularx,calc,fancyhdr,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[unicode,colorlinks=true]{hyperref}
+\IfFontExistsTF{SimSun}{\setCJKmainfont{SimSun}[BoldFont=Microsoft YaHei Bold]\setCJKsansfont{Microsoft YaHei}[BoldFont=Microsoft YaHei Bold]\setCJKmonofont{SimSun}}{\setCJKmainfont{FandolSong-Regular}[BoldFont=FandolHei-Bold]\setCJKsansfont{FandolHei-Regular}[BoldFont=FandolHei-Bold]\setCJKmonofont{FandolFang-Regular}}
+\IfFontExistsTF{Cambria}{\setmainfont{Cambria}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Calibri}{\setsansfont{Calibri}}{\setsansfont{TeX Gyre Heros}}
+\definecolor{ink}{HTML}{183347}\definecolor{sea}{HTML}{006F68}\definecolor{fog}{HTML}{E9F4F2}
+\definecolor{navy}{HTML}{285687}\definecolor{burn}{HTML}{B74C25}\definecolor{pale}{HTML}{FFF3E9}
+\definecolor{mute}{HTML}{4D6270}\definecolor{line}{HTML}{C8D7DC}\definecolor{paper}{HTML}{F2F6F8}
+\hypersetup{linkcolor=sea,urlcolor=sea,pdftitle={循环 Transformer 中的参数共享与跨轮 KV 复用},pdfsubject={深度学习中的最优化方法 · 第9题 · 任务一、二修订稿}}
+\newcommand{\bodyfont}{\fontsize{11.25pt}{18.0pt}\selectfont}
+\newcommand{\smallfont}{\fontsize{9.3pt}{13.5pt}\selectfont}
+\newcommand{\tablefont}{\fontsize{10.1pt}{13.8pt}\selectfont}
+\newcommand{\tinyfont}{\fontsize{8.8pt}{11.7pt}\selectfont}
+\newcommand{\brand}{\sffamily\bfseries}
+\newcommand{\boldt}[1]{{\brand\color{ink}#1}}
+\newcommand{\good}[1]{{\brand\color{sea}#1}}
+\newcommand{\tocline}[1]{\gdef\rtitle{#1}}
+\tocline{研究问题}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\smallfont\color{sea}\textbf{DLOPT \quad / \quad 09}\qquad\color{mute}深度学习中的最优化方法}
+\fancyhead[R]{\sffamily\smallfont\color{mute}\rtitle}
+\fancyfoot[L]{\sffamily\tinyfont\color{mute}循环 Transformer 中的参数共享与跨轮 KV 复用\quad / \quad 任务一、二修订稿}
+\fancyfoot[R]{\sffamily\bfseries\smallfont\color{sea}\ifnum\value{page}<10 0\fi\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .55pt\hfill}}
+\setlength{\parskip}{4.3pt}\setlength{\parindent}{2em}
+\renewcommand{\arraystretch}{1.28}\setlength{\tabcolsep}{5pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\pagehead}[3]{\clearpage\tocline{#1}\pdfbookmark[1]{#3}{p\thepage}\noindent{\brand\smallfont\color{sea}#2}\par\vspace{1pt}\noindent{\brand\fontsize{18.1pt}{24pt}\selectfont\color{ink}#3\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\vspace{6pt}\noindent{\brand\fontsize{12.6pt}{17pt}\selectfont\color{ink}#1\par}\nopagebreak}
+\newcommand{\capline}[2]{\par\noindent{\sffamily\smallfont\color{mute}\textbf{\color{sea}#1}\quad#2\par}}
+\newcommand{\fnote}[1]{\par\noindent{\smallfont\color{mute}#1\par}}
+\newcommand{\boxit}[4]{\par\vspace{3pt}\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{#1}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\fontsize{10.5pt}{16pt}\selectfont\color{ink}{\brand\color{#2}#3}\quad#4\end{minipage}}\par\endgroup}
+\newcommand{\answer}[2]{\boxit{fog}{sea}{#1}{#2}}
+\newcommand{\care}[2]{\boxit{pale}{burn}{#1}{#2}}
+\newcommand{\todoCell}{{\color{burn}\sffamily\smallfont 待测}}
+\newcommand{\CEn}{\mathrm{CE}}
+\newcommand{\PPL}{\mathrm{PPL}}
+\newcommand{\mat}[1]{\mathrm{#1}}
+\newcommand{\RMS}{\mathrm{RMS}}
+\newcommand{\AB}{\textsc{ab}}
+\newcommand{\model}[1]{{\sffamily #1}}
+\newcommand{\tstart}{\par\noindent\begingroup\tablefont}
+\newcommand{\tend}{\par\endgroup}
+\newcommand{\refs}[1]{{\sffamily\smallfont\color{sea}[#1]}}
+\newcommand{\figstart}{\par\noindent\hbox to\linewidth\bgroup\hss\begin{tikzpicture}[x=1mm,y=1mm,every node/.style={font=\sffamily\smallfont,inner sep=1.5pt,text=ink}]}
+\newcommand{\figend}{\end{tikzpicture}\hss\egroup\par}
+\setlength{\emergencystretch}{1.7em}
+\raggedbottom
+\begin{document}\bodyfont\color{ink}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
+\pdfbookmark[1]{研究问题与摘要}{intro}
+\noindent{\brand\smallfont\color{sea}第 9 题 \quad / \quad Looped Transformers and YOCO\hfill TinyStories 实验研究}\par
+\vspace{5pt}
+\noindent{\brand\fontsize{23pt}{30pt}\selectfont 循环 Transformer 中的参数共享\\与跨轮 KV 复用\par}
+\vspace{2pt}
+\noindent{\sffamily\fontsize{12.4pt}{19pt}\selectfont\color{mute}第二轮计算沿用了哪些信息，又在哪些预测上发挥作用？\par}
+\vspace{3pt}\noindent{\color{sea}\rule{\linewidth}{1.2pt}}\par
+\noindent\boldt{摘要}\quad 四个计算块各执行两次。第二轮重算历史、只读首轮末层（YOCO 式），或逐层回放（Replay），哪种更划算？在 TinyStories 的 22 组从零训练中，固定四套主权重、八次调用、分轮归一化和训练词元数，逐层回放将 KV 缓存减半，三个种子的终评困惑度比分轮重算低 $0.86\%$ 至 $1.07\%$。种子 9 上，遮住第二轮对前文的直接读取后，回放与重算的平均损失差从 $-0.02360$ 变为 $-0.00021$，相对末层共享的差距却变化很小。两种复用对整轮遮挡反应接近，第 7、8 次的相对敏感度却有差异。进一步追踪同一份 KV 发现，第 8 次给前文的权重低于第 5 次，遮挡后写回的相对变化却是后者的 2.725 倍。三个种子的干预均表明，单独恢复本层前馈门值几乎不改变两次的损失差。
+\sub{一次前向计算中，究竟共享了什么？}
+\noindent 每个字母代表一套注意力与前馈权重。下图的数字是当前调用读取的 KV 由第几次调用生成。第二轮即使继续使用同一套权重，也可以选择不同的历史。
+\figstart
+\fill[paper] (0,-1) rectangle (165,49);
+\foreach \n/\l in {1/A,2/B,3/C,4/D,5/A,6/B,7/C,8/D}{
+\pgfmathsetmacro{\xx}{30+13*\n+4*(\n>4)}
+\node[font=\sffamily\tinyfont,text=mute] at (\xx,44) {\n};
+\fill[ink,rounded corners=1.2pt] (\xx-5.8,32.8) rectangle (\xx+5.8,40.8);
+\node[font=\sffamily\bfseries\tablefont,text=white] at (\xx,36.8){\l};
+\foreach \j/\cc in {1/navy,2/burn,3/sea}{
+\pgfmathsetmacro{\yy}{36.5-\j*10}
+\pgfmathtruncatemacro{\src}{\n<=4?\n:(\j==1?\n:(\j==2?4:\n-4))}
+\ifnum\n>4 \fill[\cc!10] (\xx-5.8,\yy-4) rectangle (\xx+5.8,\yy+4);\fi
+\node[text=\cc,font=\sffamily\bfseries\tablefont] at (\xx,\yy){\src};}}
+\foreach \yy/\t/\col/\g in {36.8/物理层/ink/组数,26.5/分轮重算/navy/8,16.5/统一读末层/burn/4,6.5/逐层回放/sea/4}{
+\node[anchor=west,text=\col,font=\sffamily\bfseries\smallfont] at (3,\yy){\t};
+\node[text=\col,font=\sffamily\bfseries\smallfont] at (154.5,\yy){\g};}
+\node[anchor=west,text=mute] at (3,44){调用次序};
+\draw[sea,densely dashed] (90.5,1)--(90.5,47);
+\figend
+\capline{图 1}{虚线划分两轮。两种复用都必须保留首轮四组历史，生成下一个词时首轮 A、B、C 仍要分别读取自己的历史。统一读末层只改变第二轮的来源。}
+\sub{三个问题与证据范围}
+\noindent\good{01\quad 质量与成本}\quad 在相同训练词元数下，比较参数、调用次数和缓存组数。终评与测速采用 5,000 步实验归档。\\
+\good{02\quad 参数共享}\quad 同一层两次参与计算，梯度会互相抵消吗？先在相同故事上对照三种读法，再比较表示和梯度方向。\\
+\good{03\quad KV 复用}\quad 同一份历史由谁读取？先定位模型差异发生在哪次读取，再用向量分解和门值恢复检验解释。
+\fnote{证据标记　5,000 步为正式训练。附录的 1,000 步实验使用另行训练的早期权重，不并入正式结果。}
+
+\pagehead{任务一 \quad / \quad 文献与理论}{01 \quad 研究背景}{重复计算与重复读取是两种约束}
+设一次注意力调用使用第 $p(i)$ 套参数，读取第 $s(i)$ 次调用写入的历史。对查询位置 $t$ 的一个注意力头，有
+\[
+ o_{i,t}=\operatorname{softmax}\!\left(\frac{q_{i,t}K_{s(i),\leq t}^{\mathsf T}}{\sqrt{d_h}}\right)V_{s(i),\leq t}.
+\]
+记 $K,V$ 为按位置排列的键和值，$q$ 为当前查询，$d_h$ 为头宽。若 $p(4)=p(8)$，两次用相同的投影矩阵。若输入不同，重算得到的 KV 仍可能不同。若进一步令 $s(4)=s(8)=4$，两次读出的向量都落在同一组可见值向量的凸包内。查询能改变组合系数，投影、残差和前馈网络则可继续改写表示。这个限制只适用于单头投影前的读出。
+\sub{1.1\quad 六种架构怎样分配有限的计算与存储}
+\tstart\renewcommand{\arraystretch}{1.35}%
+\begin{tabularx}{\linewidth}{@{}P{29mm}Y Y@{}}\toprule
+\boldt{方案}&\boldt{重复计算或共享的方式}&\boldt{成本与本实验的选择}\\\midrule
+YOCO \refs{1}&前段用局部注意力或递推状态编码，后段各层用自己的查询读取同一组全局 KV。&长序列时全局缓存主要来自一组 KV。本文保留完整首轮，仅借鉴后段的读取规则。\\
+CLA \refs{2}&相邻 $g$ 层组成一组，首层生成 KV，其余层查询。&$L$ 层需 $\lceil L/g\rceil$ 组历史。分组允许深层更新来源，共享投影参数并非必要。\\
+MoR \refs{3}&路由器按词元选择递归深度，可保留全体首轮历史，也可只缓存活跃位置。&若本轮有 $k$ 个查询，读完整历史至多比较 $kT$ 对位置，仅看活跃集至多 $k^2$。\\
+SMELT \refs{4}&在稀疏专家模型中重复中段，调整宽度、专家数与注意力头配置。&联合匹配每词计算、非嵌入参数和 KV 字节。缩小 KV 头宽也可省存储，无须共用历史。\\
+How to Loop \refs{5}&比较全段、中段循环及不同循环次数，允许在每轮添加独立参数。&固定参数时可把更多层用于重复计算。固定计算时，保留专用的输入输出层可能更有利。\\
+KV Replay \refs{6}&每隔 $s$ 轮刷新，其他轮读取最近一次刷新时相同物理层写入的 KV。&循环段 $m$ 层运行 $R$ 轮，只需 $m\lceil R/s\rceil$ 组。本文取 $R=s=2$，训练和解码都用回放。\\\bottomrule
+\end{tabularx}\tend
+\sub{1.2\quad 为什么要同时报告三种预算}
+若前段和尾段分别有 $a,b$ 个独立层，中间 $m$ 层重复 $R$ 轮，则物理层数 $P=a+m+b$，调用数 $C=a+Rm+b$。逐次重算时缓存组数 $G=C$，循环段只写首轮时 $G=P$。固定 $P$ 多运行一轮，额外支付 $m$ 次串行调用。固定 $C$ 增加循环占比，则减少了能独立学习变换的层。
+循环位置还影响表达。整段重复两层得到 $(B\circ A)^R$，先重复 A 再重复 B 得到 $B^R\circ A^R$。两者参数量和调用数相同，非线性映射通常不能交换。前一种让第二轮的 A 接收已经过 B 处理的表示，后一种则让每层连续修正自身的输出。
+
+参数共享还约束了优化。同一物理块的梯度是它各次调用对同一损失的梯度之和。若多个查询共用一份 KV，这些读者的误差又会汇到同一个写入端。两种求和发生在不同位置，可以分别研究。
+
+\pagehead{任务一 \quad / \quad 文献与理论}{01 \quad 从论文到实验}{第二轮能读到什么，又能改写什么？}
+\sub{1.3\quad 共享参数仍允许更新历史}
+想象第一个词元写入“Lucy”，后面的词元才交代她做了什么。在因果注意力下，早先位置无法看到后文。重算能把\boldt{那个位置及其此前}的信息加工得更深，后来的查询能按新语境重新寻找这个名字。即使直接沿用原来的键和值，第二轮的查询也变了，同一段历史可以有不同的读法。
+\figstart
+\fill[paper] (0,0) rectangle (165,51);
+\foreach \x/\y/\txt in {15/34/输入 $H_3$,54/34/第 4 次 D,97/34/状态 $H_4$,143/34/第 5 至 8 次}{
+\node[draw=navy!55,rounded corners=2pt,fill=white,minimum width=26mm,minimum height=8mm] at (\x,\y){\txt};}
+\foreach \a/\b in {28/40,67/83,110/129}{\draw[-{Stealth},navy,thick](\a,34)--(\b,34);}
+\node[anchor=west,text=navy] at (4,45){路径一 \quad 残差状态逐次传下去，每次都能改变下一次的查询。};
+\node[draw=sea,fill=fog,rounded corners=2pt,minimum height=8mm,minimum width=47mm] at (64,17){先生成 $K_4,V_4$，存一份};
+\draw[-{Stealth},sea,thick] (15,30) |- (40,17);
+\draw[-{Stealth},sea,thick] (54,21) -- (54,30);
+\draw[-{Stealth},sea,thick] (88,17) -| (143,30);
+\node[anchor=west,text=sea] at (4,6){路径二 \quad 末层共享时，第 4 至 8 次都可直接读取这份缓存。};
+\figend
+\capline{图 1a}{本组 YOCO 式模型。第 4 次使用输入 $H_3$ 生成键值，之后才做注意力输出投影和前馈更新。原 YOCO 以整个自解码器的输出生成全局 KV，前段还可使用固定窗口或递推状态 \refs{1}。}
+\sub{1.4\quad 缓存大小相同，信息来源可以完全不同}
+用 $[1,2,3,4\mid 1,2,3,4]$ 记每次读取的写入编号。八次调用、四组缓存时，CLA 每两层一组得到 $[1,1,3,3\mid 5,5,7,7]$，深层仍能写入新的键值。回放则沿用首轮各层的特征。统一读末层让每个查询访问同一组经前三层加工的内容，早层特征若未保留下来，只能从当前状态或已有值向量中恢复。后文将检验两者是否同样依赖第二轮读取。
+\sub{1.5\quad 增加轮数，哪项资源最先增加？}
+设四层全注意力重复 $R$ 轮，固定宽度、长度和词元数。权重矩阵始终只有四套，分轮归一化另加每轮 $8d$ 个标量。每个位置的查询、输出投影和前馈均执行 $4R$ 次。完整重算写 $4R$ 组历史，隔两轮刷新写 $4\lceil R/2\rceil$ 组，始终回放首轮只写 4 组。$R=4$ 时分别为 16、8、4 组，注意力仍要执行 16 次。
+例如，输入相同的 512 个位置，每份全宽 KV 在 FP32 下占 $2\times 512\times512\times4$ 字节，即 2 MiB。上述三种策略于是分别需要 32、16、8 MiB。若另为每轮增加 $w$ 个位置的私有滑窗，新增开销还要按各层实际留存的位置数累加。窗口越小，当前轮能直接写入并检索的近期历史也越短。
+\answer{选择控制变量}{按词元路由能减少活跃查询 \refs{3}，保留独立首尾层能改变分工 \refs{5}，改变专家数和头宽又会改变参数与缓存预算 \refs{4}。本实验先固定两轮、稠密网络和每词调用数，让 KV 来源成为可单独比较的因素。两轮结果不能外推为增加轮数的规律。}
+
+\pagehead{任务二（a） \quad / \quad 实验设计}{02 \quad 模型与训练}{七个对照怎样区分深度、参数和缓存}
+\sub{2.1\quad 模型实现}
+以 PyTorch 基础算子实现仅解码器语言模型。词表大小 32,000，词嵌入与输出矩阵绑定。隐藏宽度 $d=512$，8 个注意力头，头宽 64，前馈宽度 $d_f=2,048$。令 $H_0$ 为嵌入，$p=p(i)$，每次先归一化，查询和新写入的键按位置应用 RoPE 旋转 $\mathcal R$。
+\[
+ Z_i=N_{\gamma_{i,1}}(H_{i-1}),\quad Q_i=\mathcal R(Z_i W_p^Q),\qquad
+ (K_i,V_i)=\big(\mathcal R(Z_iW_p^K), Z_iW_p^V\big)\ \text{仅在写入时计算}.
+\]
+将各头因果注意力的读出拼接为 $O_i$。复用已经旋转的键，不重复旋转。注意力和 SwiGLU 前馈各有一条残差连接。
+\[
+\begin{aligned}
+ U_i&=H_{i-1}+O_iW_p^O,\qquad Y_i=N_{\gamma_{i,2}}(U_i),\\
+ H_i&=U_i+\big[\operatorname{SiLU}(Y_iW_p^g)\odot(Y_iW_p^u)\big]W_p^d.
+\end{aligned}
+\]
+$N_\gamma$ 为逐词元 RMSNorm。末次输出再归一化并投影到词表。首轮 D 用 $H_3$ 归一化后写入 $K_4,V_4$，而 $H_4$ 是第二轮的输入。复用时梯度仍能沿 KV 回传到写入端。
+\capline{表 1}{七种主配置。分轮指每次调用各有一套归一化增益，跨轮指同一物理层共用增益。末四次来源的编号对应图 1。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccllr@{}}\toprule
+配置 & $P$ & $C$ & $G$ & 末四次来源 & 归一化 & 非嵌入参数\\\midrule
+独立四层 & 4&4&4& 无第二轮 & 逐层 &16,781,824\\
+独立八层 & 8&8&8& 5、6、7、8 & 逐层 &33,563,136\\
+循环重算 & 4&8&8& 5、6、7、8 & 跨轮 &16,781,824\\
+分轮重算 & 4&8&8& 5、6、7、8 & 分轮 &16,785,920\\
+末层共享（跨轮） &4&8&4& 4、4、4、4 & 跨轮 &16,781,824\\
+末层共享 &4&8&4& 4、4、4、4 & 分轮 &16,785,920\\
+逐层回放 &4&8&4& 1、2、3、4 & 分轮 &16,785,920\\\bottomrule
+\end{tabular*}\tend
+\fnote{每套主矩阵有 $4d^2+3dd_f$ 个参数，每套双归一化有 $2d$ 个增益，另有 $d$ 个末端增益。总量再加一份词嵌入的 16,384,000 个参数。下文“末层共享”均指本组的 YOCO 式实现。}
+\sub{2.2\quad 预训练与独立终评}
+用相同 TinyStories 英文语料 \refs{7} 从随机初始化训练，词元顺序固定。每步 4 条序列、累积 16 次、每条 512 个目标。每组训练 5,000 步，累计 $4\times16\times512\times5,000=163,840,000$ 个预测目标。训练过程用验证块 0 至 63 监控。取终步权重在块 64 至 255 的 98,304 个目标上平均负对数概率得到交叉熵（CE），困惑度 $\PPL=\exp(\CEn)$。二者均越低越好。
+\sub{2.3\quad 三组关键比较}
+独立四层与循环重算固定参数量，独立八层与循环重算固定调用次数。后文重点对比分轮重算、末层共享和逐层回放。三者的物理层、归一化方式、调用次数与参数量完全相同。分轮重算还要写四组新的 KV，因而训练词元数相等并不意味着浮点运算量相等。
+
+\pagehead{任务二（a） \quad / \quad 训练与复现}{02 \quad 实验口径}{怎样保证模型之间的比较公平？}
+\sub{2.4\quad 固定数据、初始化规则和优化器}
+\capline{表 1a}{根据正式训练源码及 22 组记录核对 \refs{8}。下文的“重算”若未注明，均指分轮归一化的 \model{loop\_norm}。}
+\tstart\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.42}\setlength{\emergencystretch}{4em}%
+\begin{tabularx}{\linewidth}{@{}P{27mm}Y@{}}\toprule
+项目&实际设置及可追溯范围\\\midrule
+语料与词表 &TinyStories，数据修订 \texttt{f54c09fd}。分词器 TinyLlama，SHA-256 前缀 \texttt{bcd04f0eadf9}。每篇去首尾空白，不自动加特殊词，末尾保留一个 EOS（编号 2），顺序拼接。\\
+参数初值&嵌入与词表头共享，按 $\mathcal N(0,0.02^2)$ 初始化。其余线性层不加偏置，用默认均匀分布，界为 $\pm1/\sqrt{d_{\rm in}}$。RMSNorm 增益初值 1，$\epsilon=10^{-6}$。\\
+注意力实现&以 PyTorch 的缩放点积注意力计算因果多头注意力，Q、K 应用 RoPE，V 保持原样。复用时保留计算图。训练中未使用 Dropout。\\
+优化与精度&AdamW，固定学习率 $3\times10^{-4}$，无预热。$\beta=(0.9,0.999)$，$\epsilon=10^{-8}$，全部参数的权重衰减为 0.01。BF16 混合精度，累积后按全局二范数裁剪到 1 再更新。\\
+种子与设备&PyTorch 2.5.1，CUDA 12.1。种子 9 在 RTX 3090 上训练 10 组，19、29 在 RTX 4090 上分别训练 7、5 组。同种子内对照，独立四层与八层只有种子 9。\\\bottomrule
+\end{tabularx}\tend
+\fnote{正式网络、预处理和训练入口为 \texttt{net.py}、\texttt{prepare\_data.py}、\texttt{train.py} 及 \texttt{train\_ext.py}。复现说明指定 \texttt{tokenizers 0.23.3}，历史环境的安装版本未独立核实。}
+\sub{2.5\quad 分轮归一化值得单独控制吗？}
+四层循环每层有两处 RMSNorm。让第二轮用自己的增益只多 $4\times2\times512=4,096$ 个参数，约占总量的 $0.012\%$。这项改动看似很小，却在六个同种子对照中都降低了终评 PPL。若把普通 Loop 直接和分轮归一化的 YOCO 比较，归一化差异就会混入 KV 效果。
+\capline{表 1b}{分轮独立增益减跨轮共用增益，负值有利于分轮。每格来自两次训练，按未舍入的终评 PPL 求差。}
+\tstart\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+读取方式 & 种子 9 & 种子 19 & 种子 29\\\midrule
+重算（\model{loop\_norm} 减 \model{loop}） & $-0.01793$ & $-0.01517$ & $-0.00956$\\
+末层共享（\model{yoco} 减 \model{yoco\_tied}） & $-0.01066$ & $-0.01378$ & $-0.01031$\\\bottomrule
+\end{tabular*}\tend
+\sub{2.6\quad 为什么终评与探针使用不同样本？}
+终评在连续的验证块上衡量平均预测能力。机制实验另从验证流偏移量 131,073 起（从 0 计数），跳过跨界故事，依次取 256 篇长度足够的不同故事。每篇截取结尾 160 个词元，给出真实上文，计算最后 32 个目标的损失。这样每篇权重相同，遮挡前后也能在完全相同的位置上配对。
+\answer{主比较}{后续固定分轮归一化方式，对照重算、末层共享与回放。三者总参数均为 33,169,920，首轮执行相同规则。各自训练后权重会分化，因此对成品模型的遮挡只能定位各自依赖的读取路径。}
+
+\pagehead{任务二（a） \quad / \quad 质量}{03 \quad 问题一 \qquad 5,000 步 · 正式训练}{多算一轮得到什么，少存四组 KV 又失去什么？}
+\noindent\boldt{3.1\quad 先固定参数，再固定调用数。}\quad 在种子 9 上，独立四层改为循环两轮，参数不变，终评 PPL 从 4.5221 降至 4.4498，代价是多做四次调用。保持八次调用，把每一层都改为独立参数，PPL 又降至 4.1805。循环有效利用了有限的参数，但独立八层仍有优势。独立四层和八层各只有一次训练。
+\capline{表 2}{训练 CE 按种子 9 的第 1 至 500、4,501 至 5,000 步取均值。裁剪率为裁剪前梯度范数超过 1 的步数占比。右侧为独立终评 PPL。横线表示归档未覆盖。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}\toprule
+&\multicolumn{3}{c}{种子 9 训练过程}&\multicolumn{3}{c}{终评 PPL}\\\cmidrule(lr){2-4}\cmidrule(l){5-7}
+配置 &初期 CE&末期 CE&裁剪率&种子 9&种子 19&种子 29\\\midrule
+独立四层&3.6792&1.5707&1.84\%&4.5221&—&—\\
+独立八层&3.7134&1.4901&1.44\%&4.1805&—&—\\
+循环重算&3.8431&1.5536&1.94\%&4.4498&4.4513&4.4626\\
+末层共享（跨轮）&3.7941&1.5458&2.00\%&4.4020&4.4865&4.4248\\\midrule
+分轮重算&3.8415&1.5503&2.00\%&4.4319&4.4361&4.4530\\
+末层共享&3.7932&1.5433&1.94\%&4.3914&4.4727&4.4145\\
+\good{逐层回放}&3.8114&1.5384&1.68\%&\good{4.3843}&\good{4.3980}&\good{4.4084}\\\bottomrule
+\end{tabular*}\tend
+\sub{3.2\quad 同一训练种子下，回放的优势能否重复？}
+表 2 末三行的平均 PPL 依次为 4.4403、4.4262 和 4.3969。以分轮重算为参照，回放在三个种子中都降低了 CE，降幅分别为 0.01078、0.00863、0.01007 nat。末层共享却在种子 19 上出现反转。我们逐段检查训练曲线，定位差别何时出现。
+\figstart
+\foreach \off/\name in {0/末层共享减分轮重算,85/逐层回放减分轮重算}{
+\begin{scope}[shift={(\off,0)}]
+\node[anchor=west,font=\sffamily\bfseries\smallfont] at (9,50){\name};
+\foreach \k in {0,-30,-60,-90}{
+\draw[line] (11,{42+\k*.37})--(78,{42+\k*.37});
+\node[anchor=east,font=\sffamily\tinyfont,text=mute] at (10,{42+\k*.37}){$\k$};}
+\draw[ink,line width=.65pt] (11,42)--(78,42);
+\foreach \x/\v in {1/0.5,2/1,4/2,6/3,8/4,10/5}{\node[font=\sffamily\tinyfont,text=mute] at ({4+7.3*\x},5){\v};}
+\end{scope}}
+\foreach \off/\col/\pts in {0/navy/{-48.291,-33.367,-25.933,-18.732,-14.501,-10.963,-9.272,-8.031,-5.440,-6.955},0/burn/{-46.042,-13.456,-2.589,0.764,3.254,3.949,3.628,3.475,4.734,3.175},0/sea/{-88.999,-59.721,-47.681,-30.560,-20.575,-14.167,-10.869,-7.923,-5.707,-4.449},85/navy/{-30.021,-51.358,-41.584,-30.555,-23.935,-19.631,-16.209,-13.824,-11.459,-11.923},85/burn/{-56.035,-61.084,-47.440,-36.767,-27.635,-21.919,-18.652,-15.795,-12.618,-12.604},85/sea/{-43.247,-61.332,-50.130,-35.844,-25.142,-19.794,-15.367,-13.143,-10.010,-9.673}}{
+\foreach \q [count=\idx,remember=\q as \prev (initially 0)] in \pts{
+\ifnum\idx>1\draw[\col,line width=1pt] ({\off+4+7.3*(\idx-1)},{42+.37*\prev})--({\off+4+7.3*\idx},{42+.37*\q});\fi
+\fill[\col] ({\off+4+7.3*\idx},{42+.37*\q}) circle(.65);}}
+\foreach \xx/\col/\l in {31/navy/9,61/burn/19,91/sea/29}{
+\fill[\col] (\xx,-2) circle(1); \node[anchor=west,text=\col] at (\xx+2,-2){种子 \l};}
+\node[anchor=east,text=mute] at (161,-2){区间末步（千步）};
+\figend
+\capline{图 2}{每 500 步训练 CE 均差，纵轴单位为 $10^{-3}$ nat/目标。低于零表示复用的损失较低。种子 19 的末层共享从第 1,501 至 2,000 步的区间起落后，回放则保持领先。}
+\answer{比较的边界}{回放相对末层共享的三次终评 CE 优势中，约 85\% 来自种子 19。种子 19 和 29 均使用 RTX 4090，末层共享相对重算的胜负仍反转。三个种子能说明本组差异的方向和幅度，尚不足以估计一般的失败率。}
+
+\pagehead{任务二（a） \quad / \quad 效率与稳定性}{03 \quad 问题一 \qquad 同卡测量}{缓存减半，为何全程显存只降了约一成？}
+\sub{3.3\quad 区分容量、运算量和速度}
+普通多头注意力的 KV 容量为 $2BTGdb$ 字节，$B$ 为批量、$T$ 为缓存长度、$b$ 为元素字节数。单条 512 位置、FP32 时，八组降至四组即 16 MiB 降至 8 MiB。不计词表头，块内每词的线性层前向乘加次数为
+\[
+ M=C(2d^2+3dd_f)+2Gd^2,\qquad M_{\text{重算}}=128d^2,\quad M_{\text{复用}}=120d^2.
+\]
+复用只省去四次 K、V 投影，线性乘加减少 $6.25\%$。各次查询仍需比较历史，完整序列注意力的乘法量为 $\Theta(BCT^2d)$，逐词解码每步为 $\Theta(BCTd)$。训练时还要保留或重算各次激活，不能按 KV 比例推断加速。
+\capline{表 3}{单张 RTX 4090，种子 9 终步权重，七轮轮换顺序，热身并同步 CUDA，取中位数。训练用 BF16，推理用 FP32、批量 64，预填充 384 个位置，再逐个送入 128 个真实词元。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
+模型 &训练（千词元/秒）& 预填充（ms）& 解码（词元/秒）&解码峰值&全程峰值\\\midrule
+独立四层&245.11&52.88&26,768&1,169&3,623\\
+独立八层&147.09&85.84&13,794&2,257&4,071\\
+循环重算&153.62&86.11&13,822&2,193&4,007\\
+末层共享（跨轮）&170.23&81.53&17,783&1,169&3,623\\
+分轮重算&150.61&86.16&13,809&2,192&4,007\\
+末层共享&170.60&81.76&17,790&1,169&3,623\\
+逐层回放&169.35&81.48&17,682&1,169&3,623\\\bottomrule
+\end{tabular*}\tend
+\fnote{峰值为 PyTorch 分配显存，单位 MiB。训练吞吐的中位绝对偏差在分轮重算、末层共享和回放中依次为 2.10、4.24、2.80 千词元/秒。}
+\noindent\boldt{同一张卡，不同阶段。}\quad 回放相对分轮重算的训练吞吐提高 $12.44\%$，解码吞吐提高 $28.05\%$，解码峰值下降 $46.65\%$，全程峰值只下降 $9.58\%$。全程峰值出现在预填充，此时实现保留全部位置的词表分数，单个 FP32 张量就占 $64\times384\times32,000\times4/2^{20}=3,000$ MiB。少存四组 384 位置的 KV 可省 384 MiB，恰与表中峰值之差吻合。
+批量为 1 时，回放的解码吞吐增幅为 $15.55\%$，全程峰值只下降 $2.95\%$。以上均为两列中位数之比。BF16 只测了训练，推理速度和峰值须另测。
+\sub{3.4\quad 梯度尖峰是否来自循环模型？}
+种子 9 在第 250 步以后有三步十组同时触发裁剪，分别为 275、1,129 和 2,001。对后两步的长重复片段做替换。在种子 19、29 的五个核心模型中，固定更新前权重，分别用前一批或后一批同位置文本替换重复段。全部 20 组对照的梯度范数都回到阈值以内，换等长普通段则仍然超限。
+\fnote{20 组对照只有两个批次，替换也改变了目标。第 275 步未做同样验证。第 2,001 步的峰值还晚于图 2 中首次落后的训练区间，不能解释已经出现的反转。}
+
+\pagehead{任务二（b） \quad / \quad 参数共享}{04 \quad 问题二 \qquad 5,000 步 · 正式训练}{同一层运行两次，两次梯度会互相抵消吗？}
+同一块权重参与两轮计算，只有一个最终预测损失。为分开观察两轮对参数更新的影响，我们将同一块的注意力输出投影 $W^O$ 复制为数值相同、独立求导的两个副本。保持前向结果不变，对同一批目标的平均损失求导，展平得到 $g_1,g_2$。参数重新绑定后，梯度等于 $g_1+g_2$。八次调用有 28 对，但只有四对投影梯度会在同一参数上相加。
+\sub{4.1\quad 训练中，两轮计算逐渐分化}
+在种子 9 的正式训练中，从五个检查点对固定的 8 篇故事求导。下表聚焦 D，因为两种复用模型都让第 4、8 次读取同一组 KV。我们检验读取同一份历史时，两次投影收到的梯度能否一直保持初期的高度同向。
+\capline{表 4}{D 层两轮 $W^O$ 的梯度余弦。末行给出末层共享模型第 1、5 次调用后隐藏状态的余弦，供比较两次 A 的表示如何变化。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
+训练步数 &50&250&1,000&2,500&5,000\\\midrule
+分轮重算 &0.9313&0.6193&0.4429&0.3681&0.3249\\
+末层共享 &0.9611&0.7592&0.5987&0.4478&0.3835\\
+逐层回放 &0.9893&0.8235&0.6402&0.5385&0.4806\\\midrule
+末层共享的 $H_1,H_5$ &0.7803&0.6156&0.4555&0.4053&0.3696\\\bottomrule
+\end{tabular*}\tend
+即使共享历史，两轮梯度的余弦也逐步下降。末层共享终步 256 篇中，$H_4,H_8$ 在末 32 个查询位置的均方根从 1.826 增至 3.313。合并所有输入位置后，按奇异值熵计算的有效秩从 436.1 降至 426.9。整体未见明显坍缩，个别词的线索仍可能丢失。
+\sub{4.2\quad 从余弦的正负到实际抵消量}
+设 $\rho$ 为两梯度余弦，$r=\|g_1\|/\|g_2\|$。相对两个梯度正交时的平方范数，交叉项的比例为
+\[
+ \kappa=\frac{\|g_1+g_2\|^2-\|g_1\|^2-\|g_2\|^2}{\|g_1\|^2+\|g_2\|^2}=\frac{2r\rho}{1+r^2}.
+\]
+\capline{表 5}{终步扩大至固定 64 篇、每篇 32 个目标。每组先平均损失再求梯度，与上表 8 篇的数值分开解释。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+模型与统计 & A（1、5）& B（2、6）& C（3、7）& D（4、8）\\\midrule
+循环重算（跨轮）$\rho$ & $+0.0404$&$+0.1153$&$+0.2860$&$+0.3487$\\
+末层共享 $\rho$ & $-0.0214$&$-0.0051$&$-0.0165$&$+0.3972$\\
+末层共享 $\kappa$ & $-0.61\%$&$-0.32\%$&$-1.41\%$&$+34.58\%$\\
+逐层回放 $\kappa$ & $+3.31\%$&$+6.44\%$&$+20.94\%$&$+40.95\%$\\\bottomrule
+\end{tabular*}\tend
+以末层共享模型的 A 为例，第一轮的梯度范数是第二轮的 6.84 倍。两次方向接近正交，较小的梯度对平方范数影响很小。这里衡量的是参数梯度合并时的交叉项，无法直接推出 AdamW 更新的方向。
+\answer{结论与下一问}{64 篇中末层共享前三块的交叉项最多使平方范数降低约 1.41\%。这一批的重算模型共用归一化。下一页回到相同配置的 8 篇，检查前三块的差异是否仍在。}
+
+\pagehead{任务二（b） \quad / \quad 参数共享}{04 \quad 问题二 \qquad 5,000 步 · 同批对照}{前三块的梯度接近正交，和谁写入 KV 有关吗？}
+\sub{4.3\quad 先把归一化和样本固定}
+在末层共享模型中，A、B、C 第二次都改读 D 的历史，只有 D 两次读取同一份 KV。如果差异只由共用一套权重导致，重算和回放也应出现同样的分界。对同一批 8 篇故事、相同的末 32 个目标，我们从终步记录中恢复四对输出投影梯度。
+\capline{表 5a}{种子 9，平均损失的两轮梯度余弦 $\rho$。上三行均为分轮归一化，最后两行检验共用增益的影响。}
+\tstart\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+模型 & A（1、5）& B（2、6）& C（3、7）& D（4、8）\\\midrule
+分轮重算 &0.0518&0.1293&0.2930&0.3249\\
+末层共享 &$-0.0131$&$-0.0029$&$-0.0186$&\good{0.3835}\\
+逐层回放 &0.1139&0.1469&0.3044&0.4806\\\midrule
+循环重算（跨轮） &0.0510&0.1192&0.2894&0.3332\\
+末层共享（跨轮） &$-0.0131$&$-0.0041$&$-0.0196$&0.4022\\\bottomrule
+\end{tabular*}\tend
+三种主模型都共享投影参数。只有统一改读 D 时，前三块的余弦绝对值都小于 0.02。改变归一化方式后这个特征仍在。另一方面，回放时四块两次读取的 KV 全都相同，余弦从 0.1139 到 0.4806 仍有明显差距。因此仅凭 KV 相同，无法推断两次梯度的相似程度。
+\sub{4.4\quad 读入的向量和传回的误差如何共同决定梯度？}
+按行排列词元，设注意力拼接输出为 $O_i$，损失对写回后状态 $U_i$ 的导数为 $E_i$，则 $g_i=O_i^\mathsf{T} E_i$。即使两个查询拿到相同的值，写回后到预测端的路径不同，$E_i$ 仍可不同。图 1a 中，$W_D^O$ 在写入 KV 后才使用，无法通过那条直接写缓存的路径影响后续读取。A、B、C 的首轮输出则能改变 $H_3$，进而改变整份共享历史。
+\capline{表 5b}{终步扩展到完整 256 篇。对同一位置先比较两轮向量方向，K、V 逐头计算后平均。后三行是两次调用后隐藏状态的余弦。}
+\tstart\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+模型和表示 & A & B & C & D\\\midrule
+分轮重算的 K &0.2092&0.7488&0.8248&0.8925\\
+分轮重算的 V &0.0242&0.4501&0.6156&0.7487\\\midrule
+分轮重算的隐藏状态&0.4121&0.5508&0.7181&0.8333\\
+末层共享的隐藏状态&0.3746&0.5209&0.6149&0.8250\\
+逐层回放的隐藏状态&0.3974&0.5596&0.7204&0.8871\\\bottomrule
+\end{tabular*}\tend
+\answer{可检验的预测}{重算时 D 的两份 V 比 A 更相似。若这种相似度真能预测可替换性，在同一重算权重上只把 D 的第二轮 V 换成第一轮 V，损失变化应更小。替换结果仍待测量。}
+
+\pagehead{任务二（b） \quad / \quad KV 复用}{05 \quad 问题三 \qquad 5,000 步 · 种子 9}{保留同样四组 KV，模型在哪一步用到前文？}
+\noindent\boldt{5.1\quad 直接切断一次读取。}\quad 在相同的 256 篇验证故事中，各取末尾 160 个词元。对最后 32 个预测目标，禁止指定调用的查询位置 127 至 158 直接读取键位置 0 至 95，其他连接保持，剩余权重重新归一化。位置从 0 起计，输入为真实前文。记遮挡后减原始的平均损失为 $\delta$，正值越大，预测受损越重。此前读取和其他位置仍能传递前缀信息。
+\sub{在整轮尺度上，两种复用都对第二轮更敏感}
+\capline{表 6}{每次同时遮挡一整轮的四次调用。各次遮挡会改变后续计算，整轮效果必须直接测量。单位均为 nat/目标。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+读取方式 &遮首轮 &遮次轮 & 次轮减首轮 & 配对 95\% 区间\\\midrule
+分轮重算&0.06758&0.06870&$+0.00112$&$[-0.00835,+0.01089]$\\
+末层共享&0.05171&0.09103&$+0.03933$&$[+0.02802,+0.05062]$\\
+逐层回放&0.05130&0.09209&$+0.04079$&$[+0.03152,+0.05042]$\\\bottomrule
+\end{tabular*}\tend
+三种模型都有八次调用，但复用模型的轮间差分别比分轮重算大 0.03821 和 0.03967。对同一故事先求差再重抽，两项区间分别为 $[0.02610,0.05058]$ 和 $[0.02886,0.05098]$。调用位置相同，差异仍在，单用离输出的远近难以解释这个结果。
+\sub{把整轮拆开，第 7、8 次显示出不同的分工}
+\figstart
+\foreach \j in {0,20,40,60}{\draw[line] (12,{11+\j*.60})--(162,{11+\j*.60});\node[anchor=east,text=mute,font=\sffamily\tinyfont] at (10,{11+\j*.60}){\j};}
+\foreach \x/\l/\a/\b/\c [count=\i] in {21/A/4.07/5.45/4.55,39/B/4.62/1.02/1.04,57/C/1.42/8.07/18.09,75/D/59.33/36.37/20.02,99/A/0.37/0.50/1.14,117/B/1.43/2.15/0.08,135/C/5.03/6.74/22.43,153/D/57.47/65.97/47.47}{
+\fill[navy] (\x-6.2,11) rectangle (\x-2.4,{11+\a*.60});
+\fill[burn] (\x-1.9,11) rectangle (\x+1.9,{11+\b*.60});
+\fill[sea] (\x+2.4,11) rectangle (\x+6.2,{11+\c*.60});
+\node at (\x,7){\i\,\l};}
+\draw[ink] (12,11)--(162,11);\draw[mute,densely dashed] (87,4)--(87,52);
+\foreach \xx/\col/\str in {20/navy/分轮重算,65/burn/末层共享,114/sea/逐层回放}{\fill[\col] (\xx,54) rectangle (\xx+5,57);\node[anchor=west] at (\xx+7,55.5){\str};}
+\figend
+\capline{图 3}{一次只遮一个调用，纵轴为 $10^{-3}$ nat/目标。第 7 次的代价依次为 5.03、6.74、22.43，第 8 次为 57.47、65.97、47.47。虚线区分两轮。}
+回放减末层共享的第二轮联合代价差为 $+0.00106$，区间 $[-0.00775,0.00975]$，尚不能判定有差异。分别遮挡时，回放对第 7 次更敏感，末层共享对第 8 次更敏感。两种读法的整轮均值接近，掩盖了具体位置上反向的差别。
+\answer{从整轮到单次}{第 7 次的遮挡代价在回放中高 0.01569，区间 $[0.01034,0.02116]$。第 8 次则在末层共享中高 0.01850，区间 $[0.01079,0.02623]$。两个方向都得到逐故事配对的支持。}
+\fnote{图中两种复用模型第 7 次的 KV 来源不同，第 8 次都读各自的首轮 D。即便第 8 次写入来源编号相同，前几次形成的查询状态和两套已训练的权重仍可不同。}
+
+\pagehead{任务二（b） \quad / \quad 模型间的配对检验}{05 \quad 问题三 \qquad 5,000 步 · 种子 9}{遮住第二轮，回放还能保持优势吗？}
+\sub{5.2\quad 把模型的正常成绩和遮挡代价放在一起}
+某个模型被遮挡后损失增加更多，可能只是因为它原先预测得更好。我们在同一篇故事上同时计算两个模型的正常损失和遮挡损失。以逐层回放记作 $R$，参照模型记作 $B$。遮挡范围为 $S$ 时，
+\[
+ D_0=\CEn_R-\CEn_B,\qquad D_S=D_0+\delta_{R,S}-\delta_{B,S}.
+\]
+$D$ 为负表示回放的预测损失较低。下图的点是 256 篇故事均差，线段为按故事配对的 95\% 区间。两个面板使用同一横轴，便于看清不同参照下的变化。
+\figstart
+\foreach \x/\modelname in {0/回放减分轮重算,85/回放减末层共享}{
+\begin{scope}[shift={(\x,0)}]
+\node[anchor=west,font=\sffamily\bfseries\tablefont] at (0,59){\modelname};
+\foreach \v in {-60,-40,-20,0,20}{
+\draw[line] ({64+.72*\v},8)--({64+.72*\v},54);
+\node[font=\sffamily\tinyfont,text=mute] at ({64+.72*\v},4){$\v$};}
+\draw[ink,thick] (64,8)--(64,54);
+\foreach \yy/\lab in {49/正常,40/遮首轮,31/遮次轮,22/仅遮 7,13/仅遮 8}{\node[anchor=west] at (0,\yy){\lab};}
+\end{scope}}
+\foreach \xx/\yy/\avg/\lo/\hi/\cc in {0/49/-23.598/-40.254/-7.049/navy,0/40/-39.884/-57.867/-22.309/navy,0/31/-0.211/-17.514/16.836/burn,0/22/-6.194/-23.702/10.846/sea,0/13/-33.599/-50.489/-17.021/sea,85/49/-8.169/-23.989/7.577/navy,85/40/-8.577/-25.376/7.772/navy,85/31/-7.113/-23.887/9.087/burn,85/22/7.521/-9.065/23.794/sea,85/13/-26.669/-43.398/-10.383/sea}{
+\draw[\cc,line width=1.1pt] ({\xx+64+.72*\lo},\yy)--({\xx+64+.72*\hi},\yy);
+\fill[\cc] ({\xx+64+.72*\avg},\yy) circle(1.15);}
+\figend
+\capline{图 3a}{横轴为 CE 差，单位 $10^{-3}$ nat/目标。每次遮挡只切断末尾查询对前 96 个位置的直接读取。与表 2 终评不同，这里每篇只测 32 个目标，共 8,192 个。}
+\sub{同一条读取路径，对两个比较意味着什么？}
+\noindent\boldt{与重算相比。}\quad 正常时回放和重算的 CE 为 1.78634 与 1.80994，差为 $-0.02360$。遮次轮后差为 $-0.00021$。直接对两条件之差做配对检验，差距向零移动 $+0.02339$，区间 $[+0.01478,+0.03204]$。遮首轮则使差值变成 $-0.03988$。改变遮挡位置，结果方向也变了。
+\par\noindent\boldt{与末层共享相比。}\quad 正常预测时两者差为 $-0.00817$，遮住次轮后为 $-0.00711$。变化量只有 $+0.00106$，配对区间为 $[-0.00770,+0.00965]$。仅遮第 7 次，均差转为 $+0.00752$，区间包含零。仅遮第 8 次，均差变为 $-0.02667$。这两次遮挡使相对成绩朝相反方向移动。
+\answer{证据到哪一步}{这批故事上，回放相对重算的优势对第二轮直接读取很敏感。这个解释不足以说明回放为何优于末层共享。两个模型都已按各自规则训练，遮挡还会产生训练时少见的输入。区间跨零也不证明两者等效。}
+
+\pagehead{任务二（b） \quad / \quad KV 复用}{05 \quad 问题三 \qquad 5,000 步 · 位置对照}{第 8 次作用更大，能否只用位置来解释？}
+\noindent\boldt{5.3\quad 固定相同位置，加入重算作参照。}\quad 用 $\delta_i$ 表示只在第 $i$ 次遮挡的代价。考察一轮最后两次调用 D 与 C 的差，正值越大表示该轮预测更受 D 的直接读取影响。若只看两个复用模型，我们很容易把差别归给统一读取让 D 特别重要。分轮重算提供了另一个参照。
+\capline{表 7}{同一篇故事先求 D 减 C，再求模型差。最右两列按末层共享减逐层回放计算。下表和表 6 均用未取整数值，单位为 nat/目标。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
+层间差&分轮重算&末层共享&逐层回放&两复用之差&差的 95\% 区间\\\midrule
+首轮 $\delta_4-\delta_3$&0.05791&0.02830&0.00193&0.02637&$[0.01716,0.03555]$\\
+次轮 $\delta_8-\delta_7$&0.05244&0.05922&0.02503&0.03419&$[0.02353,0.04488]$\\
+次轮减首轮&$-0.00548$&0.03092&0.02310&0.00782&$[-0.00339,0.01935]$\\\bottomrule
+\end{tabular*}\tend
+\sub{更明显的变化出现在逐层回放}
+\noindent 以重算为参照，两种复用对第二轮层间差的影响如下。圆点是故事均差，线段为配对区间，竖线表示与重算相同。
+\figstart
+\foreach \xx/\lab in {50/-0.04,86/-0.02,122/0,158/+0.02}{
+\draw[line] (\xx,8)--(\xx,35);\node[font=\sffamily\tinyfont,text=mute] at (\xx,4){$\lab$};}
+\draw[mute,dashed] (122,8)--(122,35);
+\foreach \name/\cc/\yy/\lo/\mid/\hi/\val in {末层共享/burn/28/119.41/134.22/150.42/+0.00679,逐层回放/sea/15/55.53/72.68/89.78/-0.02740}{
+\node[anchor=west,font=\sffamily\bfseries\smallfont,text=\cc] at (1,\yy){\name};
+\draw[\cc,line width=1.45pt] (\lo,\yy)--(\hi,\yy);
+\draw[\cc] (\lo,\yy-1.35)--(\lo,\yy+1.35) (\hi,\yy-1.35)--(\hi,\yy+1.35);
+\fill[\cc] (\mid,\yy) circle(1.5);
+\node[anchor=south,text=\cc] at (\mid,\yy+1.1){$\val$};}
+\figend
+\capline{图 4}{末层共享的差值区间为 $[-0.00144,0.01579]$，回放为 $[-0.03693,-0.01790]$。种子 9，三种模型各自训练。}
+回放的第 7 次代价比重算高 0.01740，第 8 次低 0.01000，两项共同缩小了差距。末层共享与重算的差值区间包含零。就这批权重而言，更清楚的变化是逐层回放使两个位置的遮挡代价更接近。
+\sub{为什么还要比较首轮？}
+两种复用的首轮计算规则相同，首轮遮挡所得的 D 与 C 差距已经相差 0.02637。次轮这一差距又扩大 0.00782，区间跨零。不能把次轮测得的 0.03419 全部归因于在第 7 次查询时改用了不同来源。
+\noindent\boldt{换一种检验。}\quad 若在训练时只允许第二轮中的一次调用读全部历史，其余三次只读最近 64 个位置，把全局读取从第 5 次移至第 8 次，种子 9 和 19 的终评 CE 分别变化 $-0.00401$、$-0.01415$。种子 19 有 129/192 个验证块下降，另一批 256 篇故事均差为 $-0.01341$，95\% 区间 $[-0.03148,0.00327]$。种子 9 缺逐块记录。窗口只限制读取范围，仍存四组历史。
+\answer{解释边界}{首轮遮挡的损失仍经过第二轮才算出，同时受到训练后权重和后续传播的影响。因此，不能据此断定分工在第一轮就已经独立形成，也不能把这一差异当成回放 PPL 较低的原因。}
+
+\pagehead{任务二（b） \quad / \quad 信息传递}{05 \quad 问题三 \qquad 5,000 步 · 同一份 KV}{看前文更多，为什么遮掉后写回变化更小？}
+\noindent\boldt{5.4\quad 同一份历史，两个不同的查询。}\quad 末层共享模型第 5、8 次都读 $K_4,V_4$。种子 9 的 256 篇中，251 篇在第 5 次给前缀更多注意力，193 篇遮第 8 次使损失增加更多。两个条件同时满足的有 189 篇。独立八层也有 132 篇同时满足，这个现象并非复用模型独有。
+\capline{表 8}{读取、写回和预测是三个不同的测量。相对写回变化取故事间几何均值，其余取算术均值。末列为遮挡预测损失的故事配对重抽区间。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+调用&前缀注意力&相对写回变化& $\delta_i$ &95\% 区间\\\midrule
+第 5 次（A）&54.28\%&6.30\%&0.00050&$[-0.00059,0.00163]$\\
+第 8 次（D）&45.70\%&17.17\%&0.06597&$[0.05542,0.07650]$\\\bottomrule
+\end{tabular*}\tend
+\sub{第一步，遮挡改变了读出的内容}
+在单个头、单个查询上，记分给前缀的权重为 $p$。把前缀、其余可见位置的注意力分别重新归一化，得到两段各自的加权平均值向量 $\mu_F,\mu_N$。去掉前缀后，其他位置的相对权重不变。两段均有权重时，
+\[
+ o=p\mu_F+(1-p)\mu_N,\qquad o^{(-F)}=\mu_N,\qquad
+ o-o^{(-F)}=p(\mu_F-\mu_N).
+\]
+即使 $p$ 很大，只要两段读出的内容相近，遮挡造成的改变仍然很小。把每篇末 32 个查询的各头变化合并为矩阵 $D_i$，第 5、8 次的 $\|D_i\|_F$ 几何均值分别为 24.35、44.38。两段内容的平均距离也由 2.72 增至 4.65（先在篇内对头和位置平均，再取篇间几何均值）。
+\sub{第二步，输出投影沿不同方向放大变化}
+同一份 KV 没有限定 $W^O$。用 $a_i=\|D_iW^O_{p(i)}\|_F/\|D_i\|_F$ 衡量沿此次变化方向的放大倍数，再将写回变化除以残差输入的大小，得到
+\[
+ u_i=\frac{\|D_iW^O_{p(i)}\|_F}{\|H_{i-1}\|_F},\qquad
+ \frac{u_8}{u_5}=
+ \underbrace{1.823}_{\text{读出变化之比}}\times
+ \underbrace{2.079}_{\text{方向增益之比}}\div
+ \underbrace{1.391}_{\text{输入尺度之比}}
+ \simeq 2.725 .
+\]
+\fnote{第 5、8 次方向增益的几何均值分别为 0.6045 和 1.2571，比值按未舍入数值计算。256 篇的相对写回变化均为第 8 次较大，而最终损失只在 193 篇上如此。后续运算及变化方向与目标词的关系，都会影响损失。}
+
+\sub{是否主要在看开头的几个位置？}
+在这批截取的故事尾窗中，第 5、8 次给首位置的平均注意力仅为 $0.55\%$、$0.79\%$。只挡最前 8 个位置，CE 分别变化 $-0.00002$ 和 $+0.00062$，后者远小于遮全部前缀的 $+0.06597$。截取窗口的首位置可能位于故事中间，不能据此判断真正篇首的行为。
+
+\pagehead{任务二（b） \quad / \quad 前馈网络}{05 \quad 问题三 \qquad 5,000 步 · 三个种子}{把门值恢复原样，第 5 和第 8 次还差多少？}
+\sub{5.5\quad 提出一个能被实验推翻的解释}
+即使注意力从前文取到了内容，前馈网络也可能把一些特征压低。设 $g$ 为门值，$a$ 为内容，前馈输出为 $H=U+(g\odot a)W^d$。如果两次损失差主要来自\boldt{本次门值对遮挡的反应}，就让门值沿用未遮挡时的数值，再观察差距能否缩小。
+\figstart
+\foreach \x/\t/\c in {1/正常计算/navy,86/只恢复门值/sea}{
+\begin{scope}[shift={(\x,0)}]
+\fill[paper,rounded corners=2pt] (0,0) rectangle (78,32);
+\node[anchor=west,text=\c,font=\sffamily\bfseries\smallfont] at (3,27){\t};
+\draw[->,thick,\c] (17,17)--(27,17);
+\draw[->,thick,\c] (50,17)--(60,17);
+\end{scope}}
+\node at (11,17){$U$};
+\node[fill=white,minimum width=21mm,minimum height=8mm] at (40,17){$g\odot a$};
+\node at (69,17){$+U$};
+\node at (96,17){$U'$};
+\node[fill=white,minimum width=21mm,minimum height=8mm] at (125,17){$\textcolor{navy}{g}\odot a'$};
+\node at (154,17){$+U'$};
+\node[text=mute] at (40,5){保存同位置的门值 $g$ 与内容 $a$};
+\node[text=mute] at (125,5){遮挡后仍让残差 $U'$ 和内容 $a'$ 向后传};
+\figend
+\capline{图 5}{撇号代表遮挡后的量，省略相同的下投影 $W^d$。分别单独遮第 5 或第 8 次，恢复该次对应位置的激活，其余调用正常计算 \refs{9}。}
+\capline{表 8a}{末层共享模型。$G_{\rm loss}=\delta_8-\delta_5$，单位 nat/目标。三个种子使用同一批 256 篇故事。}
+\tstart\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}\toprule
+条件 & 前馈乘积 &种子 9 &种子 19 &种子 29 & 均值\\\midrule
+仅遮挡 & $g'\odot a'$ &0.065466&0.061267&0.063063&0.063265\\
+恢复门值 & $g\odot a'$ &0.065422&0.061414&0.063453&\good{0.063430}\\
+恢复内容 & $g'\odot a$ &0.060302&0.055616&0.056512&0.057477\\
+同时恢复 & $g\odot a$ &0.069516&0.061793&0.062537&0.064615\\\bottomrule
+\end{tabular*}\tend
+恢复门值后，各种子的差距变化都不到 0.0004，三个按故事配对的区间都含零。只恢复内容时，差距分别缩小 0.00516、0.00565、0.00655，三个区间都在零以上。两支一起恢复，差距又接近原值。内容与门值相乘，后续网络还会继续处理残差，不能把两项效果相加。
+\sub{为什么两轮状态更像了，门值却解释不了差距？}
+正常运行时，三个种子的四个物理块共 12 对，两轮隐藏状态的平均余弦在加上前馈增量后全部升高。种子 9 的 A 由 0.2424 升到 0.3746，但单看两次前馈\boldt{增量}，余弦为 $-0.0542$。两人从不同位置朝中间走，步子方向可以相反，落点却更接近。
+\answer{可排除的解释}{门值变化难以单独解释第 5、8 次的损失差。正常门值如何选择特征、上游前馈如何改变后续查询，尚未被这次局部恢复检验。两次都保留了遮挡后的残差，信息仍能沿它传播。}
+
+\pagehead{结论与复验 \quad / \quad 任务一、二}{06 \quad 研究结论}{哪些发现已有支持，哪些仍需复验？}
+\sub{6.1\quad 三个问题的回答}
+\par\noindent\good{质量与成本。}\quad 在四套权重、八次调用和固定训练词元数下，逐层回放以四组 KV 在三个种子中都优于八组 KV 的分轮重算。独立八层在已测种子 9 仍有最低的困惑度。短上下文下缓存减半也不意味着全程显存减半。
+\par\noindent\good{梯度和表示。}\quad 在相同的 8 篇故事里，统一读 D 时前三块的两轮投影梯度接近正交。换回重算或逐层回放，三块的余弦都为正。64 篇的扩展记录显示，轻微负余弦对平方范数的抵消有限。两次共用参数，仍可随上下文执行不同的更新。
+\par\noindent\good{读取和预测。}\quad 种子 9 上，遮住第二轮直接读取，回放相对重算的平均损失优势接近消失，相对末层共享的变化却很小。两种复用的差别集中在第 7、8 次各自的代价。末层共享中，第 8 次给前文的权重更低，取回内容变化和输出投影增益却更大。三种子恢复门值仍保留损失差。现有结果尚未解释回放相对末层共享的全部终评优势。
+\sub{6.2\quad 复验表 \quad \textcolor{burn}{待测格不参与正文结论}}
+\capline{表 9}{三组正式终步权重。前两列为“遮第二轮减遮首轮”的损失差，再减去分轮重算模型的相同差值。末列为逐层回放与重算的第 8 减第 7 次之差。单位为 nat/目标。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+训练种子&末层共享的轮间差变化&回放的轮间差变化&回放的层间差变化\\\midrule
+9（已测）&$+0.03821$&$+0.03967$&$-0.02740$\\
+19 &\todoCell&\todoCell&\todoCell\\
+29 &\todoCell&\todoCell&\todoCell\\\bottomrule
+\end{tabular*}\tend
+\capline{表 10}{将早期实验迁移到 5,000 步权重。按种子分别填入点估计，并另记按故事配对的区间。前三行单位为 nat/目标，末行单位为百分点。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}\toprule
+待复验指标 &模型 &9&19&29\\\midrule
+共用掩码代价 $J_D-J_A$ &分轮重算 &\todoCell&\todoCell&\todoCell\\
+共用掩码代价 $J_D-J_A$ &末层共享 &\todoCell&\todoCell&\todoCell\\
+第 8 次同词遮挡差，原读法减只换 V &末层共享 &\todoCell&\todoCell&\todoCell\\
+近处 \textit{and} 概率变化，第 7 次减第 8 次 &末层共享 &\todoCell&\todoCell&\todoCell\\\bottomrule
+\end{tabular*}\tend
+\sub{6.3\quad 怎样处理相反的结果}
+先用表 9 检验位置差。若新增种子中回放的第 7、8 次差距没有缩小，分工差异就只限于种子 9 的个案。若表 10 中重算和共享仍有相近的 $J_D-J_A$，后续优先检查物理权重的重复使用。若两者分化，再固定同一套权重临时改变 KV 来源，测量即时影响。
+\fnote{附录保留两个独立的 1,000 步探索。附录 A 检验两轮是否依赖同一批通道，附录 B 追踪遮挡如何改变人名和连接词的预测。}
+
+\pagehead{附录 A \quad / \quad 早期通道干预}{附录 A \quad 独立探索 \qquad 1,000 步 · 冻结权重探索}{两轮都关掉同一批通道，哪一层最受影响？}
+\noindent\boldt{A.1\quad 从参数转到实际参与计算的通道。}\quad 两轮都用同一个前馈网络，但门值和内容向量取决于输入。如果两次依赖的通道高度重合，把同一批通道连续关掉是否比各关一批更影响预测？我们在早期权重上做两步检查。这里的 Dropout 只用于测量，未用它训练新模型。
+\sub{先测重合，再打乱故事}
+在每个词元位置，将 SwiGLU 两支相乘后的第 $j$ 个数记作 $a_j$，下投影对应行记作 $w_j$。按写回强度 $|a_j|\|w_j\|$ 从 2,048 个通道中选出前 128 个，比较两轮名单。另将第二轮换成其他故事的同一位置，检查是否仅有少数通道在所有输入中都很强。
+\figstart
+\foreach \yy/\na/\a/\b in {34/A/12.34/7.94,24/B/28.36/8.83,14/C/38.25/9.10,4/D/63.33/10.53}{
+\node[font=\sffamily\bfseries\tablefont] at (6,\yy){\na};
+\fill[sea] (13,\yy+.35) rectangle ({13+1.70*\a},\yy+3.45);
+\fill[navy!54] (13,\yy-.35) rectangle ({13+1.70*\b},\yy-3.45);
+\node[anchor=west,font=\sffamily\tinyfont,text=sea] at ({14+1.70*\a},\yy+1.9){\a};
+\node[anchor=west,font=\sffamily\tinyfont,text=navy] at ({14+1.70*\b},\yy-1.9){\b};}
+\fill[sea] (109,33) rectangle (115,36);\node[anchor=west] at (117,34.5){同一故事};
+\fill[navy!54] (109,25) rectangle (115,28);\node[anchor=west] at (117,26.5){不同故事};
+\draw[line] (13,0)--(13,38);
+\figend
+\capline{图 A1}{末层共享模型中两轮前 128 个通道的平均交集大小。D 的两次调用平均重合 63.33 个，换成另一篇故事只剩 10.53 个。同一输入与通道的重复选用有关。}
+\sub{再让两轮各丢 10\%，只改变名单是否相同}
+
+取 256 篇故事，每篇从末 32 个目标中轮换取连续 8 个，共 2,048 个。固定一个物理块，在各位置对两次前馈乘积做随机置零，保留项除以 0.9。取独立掩码 $a,b$，运行 $aa,bb,ab,ba$ 四种组合。定义共享名单额外增加的损失
+\[
+ J=\tfrac12(\CEn_{aa}+\CEn_{bb}-\CEn_{ab}-\CEn_{ba}).
+\]
+\capline{表 A1}{$J$ 的单位为 $10^{-3}$ nat/目标。标准八层按位置配对，只匹配通道编号。早期 Loop 共用归一化增益，末层共享模型分轮归一化。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+配对位置&标准八层&普通 Loop&末层共享\\\midrule
+A（1、5）&$+0.220$&$-0.032$&$-0.090$\\
+B（2、6）&$-0.110$&$+0.431$&$+0.776$\\
+C（3、7）&$+0.128$&$+1.951$&$+1.443$\\
+D（4、8）&$+0.081$&$+4.656$&$+4.170$\\\bottomrule
+\end{tabular*}\tend
+在末层共享模型中，D 两次各自抽签使 CE 增加 0.00828，共用名单使其增加 0.01245。在 256 篇故事中有 224 篇出现更大的损失。末层共享模型的 $J_D-J_A$ 为 0.00426，故事配对 95\% 区间为 $[0.00368,0.00485]$。普通 Loop 的差为 0.00469，独立八层为 $-0.00014$，后者区间跨零。
+
+\pagehead{附录 A \quad / \quad 早期通道干预}{附录 A \quad 独立探索 \qquad 1,000 步 · 方向检验}{同一通道的两次写回，是相加还是相抵？}
+\noindent\boldt{A.2\quad 从一个反例出发。}\quad 同一通道两次都被强烈激活，未必意味着一起遮掉它的影响更大。假设在某个方向上两次写入 $+3$ 和 $+2$，同时丢掉就少了 5。若两次写入 $+3$ 和 $-2$，同时丢掉只少了 1，单丢一次反而可能破坏原有的抵消。这给出了一个可以通过改变掩码来检验的预测。
+\sub{一个可计算的局部预测}
+先固定两轮在正常计算中写回的向量 $v_1,v_2$。令 $m_r$ 是保留概率 $1-p$ 的伯努利变量，随机缩放误差为 $\varepsilon_r=m_r/(1-p)-1$。它的均值为 0，方差为 $p/(1-p)$。两次写回之和的扰动为 $\varepsilon_1v_1+\varepsilon_2v_2$，于是
+\[
+ \mathbb E\|\varepsilon_1v_1+\varepsilon_2v_2\|^2
+ =\frac{p}{1-p}(\|v_1\|^2+\|v_2\|^2)+2\mathbb E[\varepsilon_1\varepsilon_2]\langle v_1,v_2\rangle .
+\]
+独立掩码使交叉项为零。两轮使用同一掩码时，期望平方扰动增加
+\[
+ \Delta E=\frac{2p}{1-p}\langle v_1,v_2\rangle .
+\]
+第 4 节的梯度相加和这里的随机扰动都出现内积。前者衡量参数梯度，后者衡量写回向量。这条推导只预测固定写回时的局部扰动，完整网络的 CE 变化需要另测。
+\sub{把同向、反向的预测放回完整网络}
+对末层共享模型的 D，在未扰动的前向中按两轮同通道写回内积的正负分组。两轮用相同的下投影方向，前馈乘积的符号决定方向是否一致。为避免同向组只是通道更多或更强，在每个位置按 $\log_2|\langle v_1,v_2\rangle|$ 以 $1/12$ 为宽度分箱，各箱等量抽取两组通道，平均每组约 525 个。仅所选组跨轮共用掩码，其他通道独立抽样。
+\capline{表 A2}{相对全部独立抽签的 CE 差，单位为 $10^{-3}$ nat/目标。每篇先平均四次抽签，再对 256 篇配对故事重抽 5,000 次，取 95\% 分位区间。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrl@{}}\toprule
+哪组共用掩码&均差&95\% 区间&与局部预测的关系\\\midrule
+仅同向通道&$+0.193$&$[+0.130,+0.256]$&预测损失升高\\
+仅反向通道&$-0.197$&$[-0.278,-0.116]$&预测损失降低\\
+同向减反向&$+0.390$&$[+0.291,+0.491]$&方向分组有差别\\\bottomrule
+\end{tabular*}\tend
+\answer{能解释的现象}{匹配强度后，方向分组的影响虽小，四次抽签的差值方向一致。这符合局部预测。普通 Loop 的 D 也有额外损失，末层共享与普通 Loop 的差为 $-0.00049$ nat，区间跨零。现有证据无法把这一现象单独归给 KV 共享。}
+\fnote{两套循环权重分别训练，归一化也有区别。表 A1 每篇为一组交叉抽签，表 A2 另用方向分组与四次抽签。冻结模型的即时反应不能推断训练时哪种 Dropout 更利于泛化。}
+
+\pagehead{附录 B \quad / \quad 早期逐词干预}{附录 B \quad 独立探索 \qquad 1,000 步 · 词元实验}{第 8 次读前文，在帮模型预测哪些词？}
+\noindent\boldt{B.1\quad 把平均损失拆回一个个答案。}\quad 正式实验确定了哪些调用受遮挡影响较大。为追踪影响落在哪些词上，另用早期末层共享权重，在独立抽取的 256 篇故事上评估末 32 个预测，共 8,192 个目标。先按正确词元此前在窗口中出现的位置分组，再只遮第 8 次对前 96 个位置的读取。
+\capline{表 B1}{同词指分词器编号相同，包括单词片段和标点。分组只看目标位置之前的历史。负值表示遮挡后真实目标的平均损失降低。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+答案此前出现在哪里&目标数& 第 8 次 $\delta_8$ &按故事重抽的 95\% 区间\\\midrule
+\good{仅在被遮住的前缀中}&1,582&$\boldsymbol{+0.15052}$&$[+0.12819,+0.17310]$\\
+仅在其余可见位置&570&$-0.05756$&$[-0.07218,-0.04368]$\\
+两段中都出现过&2,803&$+0.01311$&$[+0.00723,+0.01901]$\\
+此前未出现&3,237&$-0.00800$&$[-0.01356,-0.00234]$\\\midrule
+全部目标&8,192&$+0.02638$&$[+0.02098,+0.03173]$\\\bottomrule
+\end{tabular*}\tend
+只在前缀出现过的目标占 $19.3\%$，其余目标合计均值为 $-0.00332$。正负效果相抵后，整体损失上升主要来自这一小组。为减弱词频干扰，取“仅在前缀出现”和“此前未出现”两组共有的 298 种词元，在同一编号内比较，按两组较小的计数加权，均差仍为 $+0.06083$。
+\sub{一个例子，注意力找到了 Lucy，内容还能用吗？}
+\boxit{paper}{navy}{故事 T129}{故事中有个叫 Lucy 的人物。模型读到一段公园告别的情节后，要预测下一个词。正确词元是 Lucy。它在 160 词元窗口的位置 31、55 出现过，目标位于 136，距上次出现 81 个位置。例子在查看结果后选择。}
+保持前七次计算不变。直接把第 4 次注意力的写回量再用一次，模型给 Lucy 的概率只有 $2.28\%$。第 8 次固定输入残差，仅把生成查询的状态从 $H_4$ 换为 $H_7$，概率从 $3.79\%$ 升到 $8.71\%$。再把第 8 次所有位置的 V 从 D 换成 A，分给旧 Lucy 的平均注意力仍为 $12.44\%$，但答案概率降至 $0.33\%$。
+\sub{把例子扩展到 893 个远距重复词元}
+同一批中有 245 篇、893 个目标距上次同词 65 至 128 个位置，包含 Lucy 这一例。每次只挡一个位置，比较挡上次同词与挡同一距离段内附近异词的损失差。原读法下 791 个目标的差值为正。下表只更换第 8 次调用的来源。
+\capline{表 B2}{同词位置减对照位置的注意力和遮挡代价。未遮挡 CE 差以原读法为参照。}
+\tstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+来源 &注意力差（百分点）&遮挡代价差（nat）&未遮挡 CE 差\\\midrule
+原读法，K、V 都来自 D & $+1.210$ & $+0.06366$ &0\\
+只换 A 的 K & $-0.004$ & $+0.00495$ &$+0.14523$\\
+只换 A 的 V & $+1.210$ & $+0.00137$ &$+0.12866$\\\bottomrule
+\end{tabular*}\tend
+\fnote{选位置用到了真实答案，只用于解释。只换 V，注意力不变，但同词遮挡代价差缩小约 0.0623。替换覆盖整次调用，未遮挡 CE 也上升，不能判定 A 不含姓名信息。}
+
+\pagehead{附录 B \quad / \quad 早期逐词干预}{附录 B \quad 独立探索 \qquad 1,000 步 · 反例与限制}{第 7 次也能比第 8 次更影响预测吗？}
+\noindent\boldt{B.2\quad 换一个不需要预知正确答案的实验。}\quad 若最后一次调用总因更靠近输出而起决定性作用，那么对同一位置、同一个词做干预，第 8 次应当总比第 7 次影响更大。前期观察提示，模型有时会压低刚出现过的连接词。我们在另一批 192 篇故事中检验这个反例。
+\sub{相同的预测位置，同时有近处和远处的同一个词}
+只看已输入的文字，筛选在近处（距目标 2 至 7 个位置）和远处（65 至 127 个位置）都出现过 \textit{and} 的查询。要求该词左右邻居都与它不同。162 篇故事给出 1,444 个匹配位置。无论正确答案是什么，都记录下一词为 \textit{and} 的概率。
+对第 7、8 次调用分别遮近处或远处的 \textit{and}，再分别遮它左右两侧的邻位作对照。下图的横轴是遮该词后再说出它的概率，减去遮左右邻位时的平均概率。正值表示平时直接看到这一处词元会压低再输出它的概率。
+\figstart
+\foreach \x/\lab in {49/0,81/0.4,113/0.8,145/1.2}{
+\draw[line] (\x,9)--(\x,48);
+\node[text=mute,font=\sffamily\tinyfont] at (\x,5){\lab};}
+\foreach \yy/\str/\a/\b/\aa/\bb in {42/近处 and/1.262/0.179/+1.262/+0.179,27/远处 and/0.001/-0.011/+0.001/-0.011,12/近处 the/-0.034/-0.030/-0.034/-0.030}{
+\node[anchor=west,font=\sffamily\bfseries\smallfont] at (2,\yy){\str};
+\foreach \y/\col/\v/\vtext in {2.8/sea/\a/\aa,-2.8/burn/\b/\bb}{
+\draw[\col,line width=1.3pt] (49,{\yy+\y})--({49+80*\v},{\yy+\y});
+\fill[\col] ({49+80*\v},{\yy+\y}) circle(1.12);
+\node[anchor=west,text=\col,font=\sffamily\tinyfont] at ({51+80*\v},{\yy+\y}){$\vtext$};}}
+\fill[sea] (49,53) circle(1.1);\node[anchor=west] at (52,53){遮第 7 次};
+\fill[burn] (89,53) circle(1.1);\node[anchor=west] at (92,53){遮第 8 次};
+\node[anchor=east,text=mute] at (165,53){单位为百分点};
+\figend
+\capline{图 B1}{在同一批 \textit{and} 位置，遮近处时第 7 次的影响比第 8 次高 1.083 个百分点，配对区间为 $[0.924,1.252]$。改遮远处，层间差约为 0.012 个百分点。}
+\sub{这个结果能推广到其他词吗？}
+以相同规则筛选 \textit{the}，得到 129 篇的 1,196 个位置。遮近处时，第 7 次减第 8 次的差为 $-0.003$ 个百分点，区间 $[-0.025,0.018]$。两个词呈现不同的结果。近处和远处的语法位置也可能不同，不能把变化全部归因于距离。
+\noindent\boldt{压低重复概率是否总有利？}\quad 放宽为仅要求近处出现过 \textit{and}，不再要求远处也出现。对其中 1,552 个真实答案并非 \textit{and} 的目标，遮第 7 次对近处该词的读取后，CE 相对正常预测增加 0.0127。另有 27 个目标确实要再说一次 \textit{and}，同样遮挡反而让 CE 降低 0.4996。两组加权后的平均变化只有 $+0.0039$，真实答案不同会使同一倾向产生相反的后果。
+\answer{关于分工，能说到哪一步}{这份权重中，第 8 次在找回一部分较早的词元时很有用，第 7 次对刚出现的 \textit{and} 影响更大。两项实验测的是不同的行为。它们能排除“越晚就对所有预测越重要”的简单解释，尚不能给每层指定一种固定的语言功能。}
+\fnote{本实验提供真实前文，测下一词的条件概率。没有测自由续写的重复句率。本附录与正文使用不同权重，数值不作纵向比较。}
+
+\pagehead{参考文献 \quad / \quad 复现说明}{07 \quad 资料与贡献}{复现说明、参考文献与成员贡献}
+\sub{7.1\quad 数据与统计口径}
+组内正式归档 \refs{8} 共 22 次训练，种子 9、19、29 分别覆盖 10、7、5 组，其中 17 次对应表 1，另 5 次为局部窗口实验。种子 9 训练使用 RTX 3090，另两组使用 RTX 4090。种子内保持数据顺序和设备一致。本文没有将验证块、故事或检查点当成独立训练次数。
+\par\noindent\boldt{结果核验。}\quad \texttt{experiments/kv\_reuse\_5000/verify.py} 核对训练、终评和测速。按故事哈希配对，篇内求差，再有放回抽取故事，取 2.5\% 和 97.5\% 分位数。表 6、7 用种子 966 重抽 5,000 次。图 3a 和门值恢复的区间复核用 \texttt{report/recompute.py}，按哈希排序后以同一随机种子重抽 10,000 次。区间只反映给定权重下的样本波动，未校正多重比较。
+\par\noindent\boldt{实验范围。}\quad 主干、训练和分析流程使用 PyTorch 基础模块，数据与分词器来源见表 1a。附录采用早期独立训练的种子 9 权重，CPU FP32 推理。配套 \texttt{report/pilot/} 提供脱敏汇总与核对方法。完整复验须取得对应权重，随机小模型自检不计作正式实验。
+\sub{7.2\quad 参考文献与组内材料}
+\begingroup\smallfont\setlength{\parskip}{3.3pt}
+\newcommand{\refit}[2]{\par\noindent\hangindent=8mm\hangafter=1\makebox[8mm][l]{\good{[#1]}}#2\par}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\refit{1}{Sun Y, Dong L, Zhu Y, et al. \textit{You Only Cache Once: Decoder-Decoder Architectures for Language Models}. NeurIPS, 2024. \arx{2405.05254}.}
+\refit{2}{Brandon W, Mishra M, Nrusimha A, et al. \textit{Reducing Transformer Key-Value Cache Size with Cross-Layer Attention}. NeurIPS, 2024. \arx{2405.12981}.}
+\refit{3}{Bae S, Kim Y, Bayat R, et al. \textit{Mixture-of-Recursions: Learning Dynamic Recursive Depths for Adaptive Token-Level Computation}. NeurIPS, 2025. \arx{2507.10524}.}
+\refit{4}{Wang S, Zhang G, Luo K, et al. \textit{SMELT: Scaling Laws for Compute-Matched MoE Looped Transformers}. 2026. \arx{2609.01343}.}
+\refit{5}{Ekbote C, Pagnoni A, Sachan D S, et al. \textit{How to Loop Your Transformer: Loop Scaling, Specialization, and Parallel Inference}. 2026. \arx{2610.40325}.}
+\refit{6}{Licakova L, Schmidinger N, Hauzenberger L, et al. \textit{Architectures and KV Replay for Depth-Recurrent Language Models}. 2026. \arx{2611.19446}.}
+\refit{7}{Eldan R, Li Y. \textit{TinyStories: How Small Can Language Models Be and Still Speak Coherent English?} 2023.\newline \arx{2305.07759}. \href{https://huggingface.co/datasets/roneneldan/TinyStories}{TinyStories 数据集}。}
+\refit{8}{项目组。\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/b6d11110da69258c64e55bd3a59151bea3e103a8/experiments}{Looped and YOCO Transformer，训练代码及 5,000 步实验归档，提交 b6d1111}。}
+\refit{9}{项目组。\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/b6d11110da69258c64e55bd3a59151bea3e103a8/experiments/ffn_gate}{YOCO 的层间差异与 FFN 门控，三种子逐故事测量与干预代码}。}
+\endgroup
+\sub{7.3\quad 成员分工与贡献（提交前由成员确认）}
+\tstart\begin{tabularx}{\linewidth}{@{}P{35mm}YY@{}}\toprule
+成员 & 独立完成的工作 & 对应代码、实验或章节\\\midrule
+\textcolor{burn}{待填姓名} & & \\ \midrule
+\textcolor{burn}{待填姓名} & & \\ \bottomrule
+\end{tabularx}\tend
+
+\end{document}
