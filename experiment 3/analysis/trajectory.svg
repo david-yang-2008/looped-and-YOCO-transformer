@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="822" viewBox="0 0 1120 822" role="img" aria-labelledby="title desc">
+<title id="title">窗口位置和输出投影位置的配对交叉熵差</title>
+<desc id="desc">训练后期，WS 与 D 的监控差距收窄。终评中 W 三次优于 C，WS 仅一次优于 D。</desc>
+<rect width="1120" height="822" fill="white"/>
+<g font-family="Arial, Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif">
+<text x="42" y="49" fill="#102a43" font-size="32" font-weight="700" text-anchor="start">训练后期，投影换位的差距收窄，窗口换位仍有差距</text>
+<text x="42" y="86" fill="#455e73" font-size="20" font-weight="400" text-anchor="start">监控集 ΔCE（nat / 目标词元）每 100 步记录一次。负值表示左侧模型的交叉熵更低。</text>
+<line x1="44" y1="126" x2="82" y2="126" stroke="#006d77" stroke-width="5"/>
+<text x="95" y="133" fill="#006d77" font-size="20" font-weight="700" text-anchor="start">W − C   窗口位置</text>
+<line x1="302" y1="126" x2="340" y2="126" stroke="#b54a12" stroke-width="5"/>
+<text x="353" y="133" fill="#b54a12" font-size="20" font-weight="700" text-anchor="start">WS − D   输出投影位置</text>
+<text x="1076" y="133" fill="#455e73" font-size="18" font-weight="400" text-anchor="end">实线为三种子均值，色带为最小值至最大值</text>
+<line x1="108" y1="181.0" x2="1052" y2="181.0" stroke="#758a9a" stroke-width="1.5"/>
+<text x="92" y="187.0" fill="#455e73" font-size="18" font-weight="400" text-anchor="end">0</text>
+<line x1="108" y1="234.6" x2="1052" y2="234.6" stroke="#d6e0e9" stroke-width="1"/>
+<text x="92" y="240.6" fill="#455e73" font-size="18" font-weight="400" text-anchor="end">−0.04</text>
+<line x1="108" y1="288.2" x2="1052" y2="288.2" stroke="#d6e0e9" stroke-width="1"/>
+<text x="92" y="294.2" fill="#455e73" font-size="18" font-weight="400" text-anchor="end">−0.08</text>
+<line x1="108" y1="341.79999999999995" x2="1052" y2="341.79999999999995" stroke="#d6e0e9" stroke-width="1"/>
+<text x="92" y="347.79999999999995" fill="#455e73" font-size="18" font-weight="400" text-anchor="end">−0.12</text>
+<line x1="108" y1="395.4" x2="1052" y2="395.4" stroke="#d6e0e9" stroke-width="1"/>
+<text x="92" y="401.4" fill="#455e73" font-size="18" font-weight="400" text-anchor="end">−0.16</text>
+<line x1="108" y1="449.0" x2="1052" y2="449.0" stroke="#d6e0e9" stroke-width="1"/>
+<text x="92" y="455.0" fill="#455e73" font-size="18" font-weight="400" text-anchor="end">−0.20</text>
+<line x1="108.0" y1="449" x2="108.0" y2="455" stroke="#455e73" stroke-width="1"/>
+<text x="108.0" y="479" fill="#455e73" font-size="18" font-weight="400" text-anchor="middle">100</text>
+<line x1="281.38775510204084" y1="449" x2="281.38775510204084" y2="455" stroke="#455e73" stroke-width="1"/>
+<text x="281.38775510204084" y="479" fill="#455e73" font-size="18" font-weight="400" text-anchor="middle">1,000</text>
+<line x1="474.0408163265306" y1="449" x2="474.0408163265306" y2="455" stroke="#455e73" stroke-width="1"/>
+<text x="474.0408163265306" y="479" fill="#455e73" font-size="18" font-weight="400" text-anchor="middle">2,000</text>
+<line x1="666.6938775510204" y1="449" x2="666.6938775510204" y2="455" stroke="#455e73" stroke-width="1"/>
+<text x="666.6938775510204" y="479" fill="#455e73" font-size="18" font-weight="400" text-anchor="middle">3,000</text>
+<line x1="859.3469387755102" y1="449" x2="859.3469387755102" y2="455" stroke="#455e73" stroke-width="1"/>
+<text x="859.3469387755102" y="479" fill="#455e73" font-size="18" font-weight="400" text-anchor="middle">4,000</text>
+<line x1="1052.0" y1="449" x2="1052.0" y2="455" stroke="#455e73" stroke-width="1"/>
+<text x="1052.0" y="479" fill="#455e73" font-size="18" font-weight="400" text-anchor="middle">5,000</text>
+<text x="580" y="507" fill="#455e73" font-size="18" font-weight="400" text-anchor="middle">训练步数</text>
+<polygon points="108.0,423.84 127.3,421.43 146.5,413.47 165.8,376.96 185.1,377.03 204.3,351.73 223.6,347.35 242.9,334.70 262.1,337.08 281.4,330.27 300.7,310.65 319.9,300.26 339.2,302.16 358.4,295.60 377.7,286.13 397.0,281.03 416.2,275.61 435.5,272.53 454.8,272.32 474.0,280.02 493.3,267.38 512.6,260.57 531.8,271.42 551.1,267.71 570.4,264.74 589.6,275.35 608.9,260.54 628.2,259.30 647.4,263.95 666.7,258.06 686.0,256.35 705.2,255.46 724.5,251.68 743.8,254.86 763.0,253.77 782.3,254.10 801.6,252.81 820.8,254.98 840.1,250.66 859.3,249.46 878.6,254.72 897.9,252.73 917.1,243.96 936.4,243.96 955.7,256.96 974.9,244.72 994.2,238.87 1013.5,241.49 1032.7,245.77 1052.0,235.83 1052.0,234.06 1032.7,233.90 1013.5,240.21 994.2,234.41 974.9,233.27 955.7,223.76 936.4,235.00 917.1,236.50 897.9,243.37 878.6,245.16 859.3,245.49 840.1,246.71 820.8,236.83 801.6,245.07 782.3,245.26 763.0,247.61 743.8,251.51 724.5,250.36 705.2,251.29 686.0,252.40 666.7,250.65 647.4,252.01 628.2,251.71 608.9,252.00 589.6,250.56 570.4,259.39 551.1,255.83 531.8,266.09 512.6,258.78 493.3,264.17 474.0,254.94 454.8,265.94 435.5,270.51 416.2,272.73 397.0,271.48 377.7,276.53 358.4,290.40 339.2,282.40 319.9,276.41 300.7,291.02 281.4,286.73 262.1,311.65 242.9,306.23 223.6,314.17 204.3,323.93 185.1,324.20 165.8,361.63 146.5,385.20 127.3,389.39 108.0,388.22" fill="#006d77" fill-opacity=".18"/>
+<polyline points="108.0,411.02 127.3,409.70 146.5,397.26 165.8,370.65 185.1,357.77 204.3,342.34 223.6,327.64 242.9,322.05 262.1,326.59 281.4,312.93 300.7,301.15 319.9,291.28 339.2,294.30 358.4,293.50 377.7,281.80 397.0,276.59 416.2,274.36 435.5,271.76 454.8,268.80 474.0,266.89 493.3,265.67 512.6,259.48 531.8,268.76 551.1,262.12 570.4,262.81 589.6,262.39 608.9,257.02 628.2,255.08 647.4,257.46 666.7,255.34 686.0,254.65 705.2,253.14 724.5,251.18 743.8,253.22 763.0,250.58 782.3,250.05 801.6,249.55 820.8,246.46 840.1,248.42 859.3,247.30 878.6,248.92 897.9,247.22 917.1,240.38 936.4,240.51 955.7,237.16 974.9,238.62 994.2,237.20 1013.5,240.87 1032.7,241.39 1052.0,235.16" fill="none" stroke="#006d77" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="1052" cy="235.16260798772174" r="5" fill="#006d77"/>
+<polygon points="108.0,294.52 127.3,284.43 146.5,276.30 165.8,253.00 185.1,233.35 204.3,215.90 223.6,224.62 242.9,225.20 262.1,222.33 281.4,243.57 300.7,208.72 319.9,206.26 339.2,199.68 358.4,195.17 377.7,205.15 397.0,198.95 416.2,201.24 435.5,198.11 454.8,196.07 474.0,194.94 493.3,198.17 512.6,195.36 531.8,189.76 551.1,187.50 570.4,196.09 589.6,188.73 608.9,194.27 628.2,192.09 647.4,186.47 666.7,195.65 686.0,187.82 705.2,189.36 724.5,184.35 743.8,185.41 763.0,187.57 782.3,189.26 801.6,186.00 820.8,186.37 840.1,185.16 859.3,191.88 878.6,192.03 897.9,191.88 917.1,188.93 936.4,187.98 955.7,198.21 974.9,189.19 994.2,188.80 1013.5,188.95 1032.7,181.66 1052.0,185.01 1052.0,178.30 1032.7,176.20 1013.5,178.29 994.2,181.45 974.9,173.84 955.7,190.37 936.4,183.19 917.1,178.02 897.9,182.75 878.6,178.21 859.3,188.30 840.1,177.92 820.8,177.45 801.6,180.50 782.3,178.06 763.0,185.21 743.8,180.53 724.5,176.04 705.2,181.87 686.0,178.22 666.7,182.37 647.4,173.93 628.2,186.11 608.9,181.37 589.6,174.57 570.4,179.95 551.1,179.16 531.8,180.72 512.6,181.92 493.3,184.15 474.0,179.86 454.8,185.87 435.5,178.89 416.2,178.07 397.0,180.17 377.7,180.16 358.4,181.31 339.2,178.78 319.9,185.26 300.7,185.71 281.4,198.05 262.1,185.66 242.9,193.98 223.6,186.70 204.3,187.46 185.1,204.23 165.8,210.16 146.5,231.58 127.3,249.85 108.0,266.34" fill="#b54a12" fill-opacity=".18"/>
+<polyline points="108.0,278.53 127.3,268.15 146.5,253.52 165.8,233.13 185.1,219.19 204.3,203.99 223.6,210.98 242.9,207.06 262.1,205.85 281.4,213.44 300.7,194.29 319.9,194.27 339.2,189.55 358.4,189.14 377.7,188.92 397.0,188.71 416.2,186.62 435.5,186.96 454.8,189.28 474.0,187.20 493.3,189.30 512.6,187.34 531.8,185.56 551.1,183.36 570.4,188.38 589.6,183.85 608.9,189.00 628.2,188.33 647.4,181.29 666.7,188.53 686.0,184.08 705.2,186.18 724.5,181.07 743.8,183.73 763.0,186.05 782.3,183.47 801.6,184.07 820.8,182.17 840.1,182.61 859.3,190.16 878.6,184.20 897.9,186.04 917.1,184.94 936.4,185.50 955.7,193.38 974.9,181.54 994.2,186.00 1013.5,184.66 1032.7,179.37 1052.0,182.74" fill="none" stroke="#b54a12" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="1052" cy="182.7410111427307" r="5" fill="#b54a12"/>
+<text x="42" y="549" fill="#102a43" font-size="24" font-weight="700" text-anchor="start">第 5,000 步的配对 ΔCE</text>
+<text x="1076" y="548" fill="#455e73" font-size="18" font-weight="400" text-anchor="end">同一组权重，监控用第 0–63 块，终评用第 64–255 块</text>
+<rect x="40" y="565" width="1040" height="38" fill="#eaf0f5"/>
+<text x="59" y="591" fill="#455e73" font-size="18" font-weight="700" text-anchor="start">对照</text>
+<text x="185" y="591" fill="#455e73" font-size="18" font-weight="700" text-anchor="start">数据</text>
+<text x="397" y="591" fill="#455e73" font-size="18" font-weight="700" text-anchor="end">种子 9</text>
+<text x="534" y="591" fill="#455e73" font-size="18" font-weight="700" text-anchor="end">种子 19</text>
+<text x="671" y="591" fill="#455e73" font-size="18" font-weight="700" text-anchor="end">种子 29</text>
+<text x="808" y="591" fill="#455e73" font-size="18" font-weight="700" text-anchor="end">均值</text>
+<text x="941" y="591" fill="#455e73" font-size="18" font-weight="700" text-anchor="end">样本 SD</text>
+<text x="1062" y="591" fill="#455e73" font-size="18" font-weight="700" text-anchor="end">左侧胜出</text>
+<text x="59" y="630" fill="#006d77" font-size="20" font-weight="700" text-anchor="start">W − C</text>
+<text x="185" y="630" fill="#102a43" font-size="19" font-weight="400" text-anchor="start">监控</text>
+<text x="397" y="630" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">−0.040751</text>
+<text x="534" y="630" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">−0.039594</text>
+<text x="671" y="630" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">−0.040915</text>
+<text x="808" y="630" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">−0.040420</text>
+<text x="941" y="630" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">0.000720</text>
+<text x="1062" y="630" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">3 / 3</text>
+<text x="59" y="668" fill="#006d77" font-size="20" font-weight="700" text-anchor="start">W − C</text>
+<text x="185" y="668" fill="#102a43" font-size="19" font-weight="700" text-anchor="start">终评</text>
+<text x="397" y="668" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">−0.041556</text>
+<text x="534" y="668" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">−0.043707</text>
+<text x="671" y="668" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">−0.042117</text>
+<text x="808" y="668" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">−0.042460</text>
+<text x="941" y="668" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">0.001116</text>
+<text x="1062" y="668" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">3 / 3</text>
+<line x1="40" y1="680" x2="1080" y2="680" stroke="#d6e0e9" stroke-width="1"/>
+<text x="59" y="706" fill="#b54a12" font-size="20" font-weight="700" text-anchor="start">WS − D</text>
+<text x="185" y="706" fill="#102a43" font-size="19" font-weight="400" text-anchor="start">监控</text>
+<text x="397" y="706" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">−0.002920</text>
+<text x="534" y="706" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">−0.002995</text>
+<text x="671" y="706" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">+0.002017</text>
+<text x="808" y="706" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">−0.001299</text>
+<text x="941" y="706" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">0.002872</text>
+<text x="1062" y="706" fill="#455e73" font-size="19" font-weight="400" text-anchor="end">2 / 3</text>
+<text x="59" y="744" fill="#b54a12" font-size="20" font-weight="700" text-anchor="start">WS − D</text>
+<text x="185" y="744" fill="#102a43" font-size="19" font-weight="700" text-anchor="start">终评</text>
+<text x="397" y="744" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">+0.000125</text>
+<text x="534" y="744" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">+0.002011</text>
+<text x="671" y="744" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">−0.004105</text>
+<text x="808" y="744" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">−0.000656</text>
+<text x="941" y="744" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">0.003132</text>
+<text x="1062" y="744" fill="#102a43" font-size="19" font-weight="700" text-anchor="end">1 / 3</text>
+<line x1="40" y1="756" x2="1080" y2="756" stroke="#d6e0e9" stroke-width="1"/>
+<text x="42" y="794" fill="#455e73" font-size="18" font-weight="400" text-anchor="start">事后诊断仅用于描述训练过程。监控点彼此相关，不能视为独立重复。两项位置预测均以终评为准。</text>
+</g></svg>

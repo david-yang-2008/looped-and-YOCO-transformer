@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+/code/data/*.bin
+/code/runs/
+/code/results.zip
+/dashboard/delivery/
+/dashboard/audit/
+/task3_weights.zip
+/paper/*.log
+/paper/*.aux
+/paper/*.out

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>任务三 · 记忆范围与分轮输出投影</title>
+<style>
+:root{--ink:#152f44;--sub:#53697b;--teal:#087367;--line:#dbe2e7;--paper:#fff;--orange:#94400d}
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1040px,96vw);margin:24px auto 48px}header{padding:22px 1vw 16px}header small,h2 small{color:var(--teal);letter-spacing:2px;font-size:13px;font-weight:750}
+h1{font-size:clamp(24px,4vw,34px);margin:4px 0}h2{font-size:20px;margin:0 0 13px}p{margin:6px 0;color:var(--sub)}section{background:white;border:1px solid var(--line);padding:22px 26px;border-radius:16px;margin:12px 0}button,input{font:inherit;color:inherit;border:1px solid #b9c9d2;border-radius:8px;background:white;padding:6px 12px}nav{display:flex;flex-wrap:wrap;gap:6px}
+button{cursor:pointer;font-size:14px;font-weight:600}button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}button:hover{box-shadow:0 0 0 2px #75c8bc}
+.diagram{display:grid;grid-template-columns:74px repeat(4,1fr);gap:8px;align-items:stretch;margin:17px 0}
+.layer{padding:9px 10px;border-top:3px solid #4675a7;background:#eef4fb;border-radius:7px;text-align:center;font-size:14px}.layer strong{font-size:17px}.local{background:#e7f6f1;border-color:var(--teal);color:#005e52}.layer b{display:block;font-size:13px;background:#fff9;border-radius:4px;font-weight:500}.layer b.separate{color:var(--orange);background:#ffead4;font-weight:750}.side{align-self:center;font-weight:680}.wire{text-align:center;color:var(--sub);font-size:13px}.wire i{font-style:normal;color:var(--teal)}
+#desc{padding:10px 16px;border-left:3px solid #d99242;background:#fdf6ea;color:#67380e}#metrics{font-weight:700;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 26px}.dash{display:grid;grid-template-columns:1fr 1fr;gap:23px}.field{display:flex;flex-wrap:wrap;gap:10px}.field label{display:grid;font-size:13px}.field input{width:92px;font-size:16px;padding:5px 10px}
+table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:7px 5px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--sub);font-size:13px}td span{display:inline-block;width:45px;background:#d5eee7;margin-right:7px;height:8px}#calc{font-weight:650;color:var(--teal);margin-top:14px}footer{font-size:13px;color:var(--sub);padding:4px 12px}a{color:#125c90}
+@media(max-width:730px){.dash{grid-template-columns:1fr}.diagram{grid-template-columns:36px repeat(4,1fr);gap:3px}.layer{font-size:12px;padding:7px 1px}.layer b,.wire,.side{font-size:11px}.layer strong{font-size:15px}section{padding:14px 10px}td span{display:none}button{font-size:13px;padding:6px 8px}}
+@media print{main{width:100%;margin:0}body{background:white;font-size:13px}section{break-inside:avoid;padding:12px}button[aria-pressed=false]{display:none}*{print-color-adjust:exact}}
+</style><main>
+<header><small>第 9 题　/　LOOPED TRANSFORMER　·　任务三实验设计</small>
+<h1>长记忆留在哪两层，分轮参数给哪两层？</h1>
+<p>所有配置都按 A → B → C → D 运行两轮。第一轮 D 的输出进入第二轮 A。下图竖向表示 KV 的来源。</p></header>
+<section><h2><small>01</small>　切换实验组，查看每次调用</h2>
+<nav id="arms"></nav>
+<div class="diagram" id="diagram"></div>
+<p id="desc" aria-live="polite"></p>
+<div id="metrics"></div>
+<p>缓存按单条 512 词元序列、BF16 的 K 和 V 计算。短窗包含当前词。两轮独立 RMSNorm，Q、K、V 和 FFN 权重始终跨轮共享，每次查询都重新计算。</p>
+</section>
+<section class="dash">
+<div><h2><small>02</small>　任务二的两条线索</h2>
+<table><thead><tr><th>物理层</th><th>首轮遮挡 ΔCE</th><th>次轮遮挡 ΔCE</th><th>梯度范数比</th></tr></thead>
+<tbody id="evidence"></tbody></table>
+<p>原 Replay 种子 9。遮挡为 256 篇故事末 32 个查询对前 96 键的直接读取。梯度为 64 篇平均后 W<sub>O</sub> 的首轮与次轮范数之比。</p>
+</div>
+<div><h2><small>03</small>　怎样判断结果</h2>
+<p><b>W − C</b>　等参数、等缓存。负值支持短窗放在 A、B。</p>
+<p><b>WS − D</b>　短窗不动，等量投影换位。负值支持优先分轮 A、B。</p>
+<p><b>(WS − W) − (S − R)</b>　负值表示短窗下分轮的相对效果更好。仍需检查 WS 是否优于 W。</p>
+<p><b>WS − R</b>　联合方案的总效果。报告 CE 与缓存得失，不单独归因。</p>
+</div>
+</section>
+<section><h2><small>04</small>　估算单卡时间与支出</h2>
+<div class="field">
+<label>每小时 / 元<input type="number" min="0.01" step="0.01" id="rate" value="2.53"></label>
+<label>租期 / 小时<input type="number" min="1" step="1" id="hours" value="8"></label>
+<label>准备 / 分钟<input type="number" min="0" id="used" value="15"></label>
+<label>每次 / 分钟<input type="number" min="1" id="mins" value="20"></label>
+<label>预算 / 元<input type="number" min="0" step="0.01" id="fund" value="24.00"></label>
+</div>
+<p id="calc" aria-live="polite"></p>
+<p>计划 6 组 × 3 种子共 18 次，先跑完种子 9、19，再做 29。估算预留 20 分钟，队列还会按实测时间加余量。脚本预算上限 24 元。这里不会下单。</p>
+</section>
+<footer>训练前设计及预算估算，最终数据见实验三结果　·　<a href="https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/b6d1111/experiments/kv_reuse_5000">任务二原始实验表</a>　·　<a href="https://gpu.ai-galaxy.cn/store">智星云公开价格</a>　·　暂停训练后仍需核对计费状态。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const data={
+ R:['','','基线','四层全局回放，所有输出投影跨轮共享。'],
+ W:['AB','','浅层短窗','与 R 相比只缩短 A、B 的读取范围。与 C 相比只交换短窗所在的层。'],
+ S:['','AB','只分轮','与 R 相比只为 A、B 的第二轮各增加一份输出投影。'],
+ WS:['AB','AB','主模型','与 W 相比只增加 A、B 的分轮投影。和 D 相比，缓存、计算结构及参数总量均相同，只有投影分轮的位置不同。'],
+ D:['AB','CD','投影换位','保持 A、B 短窗，把分轮投影从 A、B 移到 C、D。组名 D 代表对照组，包含两层分轮。'],
+ C:['CD','','窗口换位','保持输出投影共享，把短窗从 A、B 移到 C、D。'],
+ F:['AB','AB','可选重算','仅将 WS 的第二轮 A、B 改为重新生成局部 KV。每条序列多缓存两组 64 词元的 KV。']
+};
+const keys=Object.keys(data);
+function show(k){
+const [win,split,label,comment]=data[k];let html='';
+for(const a of keys)el('b'+a).setAttribute('aria-pressed',String(k===a));
+for(const r of [1,2]){
+ if(r===2)html+='<div class="side">记忆</div>'+[...'ABCD'].map(l=>'<div class="wire">'+(k==='F'&&win.includes(l)?'另写新 KV':'↓ 同层回放')+'</div>').join('');
+ html+='<div class="side">第'+r+'轮</div>';
+ for(const l of 'ABCD'){
+ let local=win.includes(l),sep=split.includes(l);
+ html+='<div class="layer '+(local?'local':'')+'"><strong>'+l+'<sub>'+r+'</sub></strong><br>'+(local?'短窗 64':'全局')+'<b class="'+(sep?'separate':'')+'">'+(sep?'独立':'共享')+' W<sub>O'+(sep?','+r:'')+'</sub></b></div>';
+ }}
+ el('diagram').innerHTML=html;el('desc').textContent=k+'　'+comment;
+ let slots=win?(k==='F'?1280:1152):2048;
+ el('metrics').innerHTML=['参数 '+(33169920+split.length*512*512).toLocaleString('en-US'),'KV '+(slots/512).toFixed(2)+' MiB','节省 '+((1-slots/2048)*100).toFixed(2)+'%','每轮 4 层 × 2 轮'].map(x=>'<span>'+x+'</span>').join('');
+}
+for(const k of keys){let b=document.createElement('button');b.id='b'+k;b.textContent=k+' · '+data[k][2];b.onclick=()=>show(k);el('arms').appendChild(b)}
+show('WS');
+el('evidence').innerHTML=[[.004554,.001144,7.65],[.001042,.000083,5.30],[.018091,.022434,2.45],[.020024,.047468,1.62]].map(([a,b,c],i)=>'<tr><td><b>'+'ABCD'[i]+'</b></td><td>'+a.toFixed(5)+'</td><td>'+b.toFixed(5)+'</td><td><span style="width:'+Math.round(c*6)+'px"></span>'+c.toFixed(2)+'</td></tr>').join('');
+function calc(){
+ const [r,h,u,m,f]=['rate','hours','used','mins','fund'].map(i=>+el(i).value);
+ const t=h*60-u-20,total=r*h;
+ el('calc').textContent=(Math.min(r,h,m)<=0||Math.min(u,f)<0||t<=0)?'请检查单价、时长和准备时间。':('预计 ¥'+total.toFixed(2)+'，余额 ¥'+(f-total).toFixed(2)+'。'+(total>Math.min(f,24)?'超出余额或脚本上限。':'可用于训练 '+Math.floor(t)+' 分钟。跑满 18 次需每次平均 ≤ '+(t/18).toFixed(2)+' 分钟，当前估计'+(t>=18*m?'能':'不能')+'覆盖。'));
+}
+for(const i of ['rate','hours','used','mins','fund'])el(i).oninput=calc;
+calc();
+</script></html>

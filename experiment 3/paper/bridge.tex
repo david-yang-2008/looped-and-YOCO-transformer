@@ -1,0 +1,187 @@
+% !TeX program = xelatex
+% UTF-8. Compile twice with XeLaTeX or once with Tectonic. No external assets.
+% 组稿时可单独提取正文的四个分节。表、图采用独立编号，前缀 3 表示任务三。
+% Sources: report/{q9.tex,allocation/{quality,prefix,gradient64}.csv,sharing/README.md}.
+% Terminal performance: experiment 3/runs/{arm}_s{seed}/done.json.
+% Diagnostics: gradients.csv (mean over 64 stories), metrics.csv (step % 100 == 0).
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=21mm,right=21mm,top=24mm,bottom=22mm,headheight=21pt,headsep=5mm,footskip=12mm]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,booktabs,array,fancyhdr,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[unicode,hidelinks]{hyperref}
+\IfFontExistsTF{Arial}{\setmainfont{Arial}}{\setmainfont{TeX Gyre Heros}}
+\IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}[BoldFont={Microsoft YaHei Bold}]}{\setCJKmainfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]}
+\hypersetup{pdftitle={从两轮分工到分层配置},pdfsubject={第 9 题 · 任务三 · 循环 Transformer 与 KV 复用}}
+\definecolor{ink}{HTML}{183347}
+\definecolor{sea}{HTML}{006E67}
+\definecolor{navy}{HTML}{285687}
+\definecolor{burn}{HTML}{A7491C}
+\definecolor{fog}{HTML}{E8F4F1}
+\definecolor{sky}{HTML}{EAF1F9}
+\definecolor{mute}{HTML}{465E70}
+\definecolor{line}{HTML}{C4D5DE}
+\newcommand{\bsize}[2]{\fontsize{#1pt}{#2pt}\selectfont}
+\newcommand{\bhead}{}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\bsize{9.3}{12}\color{sea}\textbf{DLOPT\quad / \quad 09}\qquad\color{mute}深度学习中的最优化方法}
+\fancyhead[R]{\bsize{9.3}{12}\color{mute}任务三\quad / \quad\bhead}
+\fancyfoot[L]{\bsize{8.8}{12}\color{mute}循环 Transformer 与 KV 复用\qquad 从两轮分工到分层配置}
+\fancyfoot[R]{\bsize{9.3}{12}\bfseries\color{sea}0\thepage\quad / \quad 04}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .55pt\hfill}}
+\newcommand{\btitle}[2]{\renewcommand{\bhead}{#1}\pdfbookmark[1]{#2}{bridge\thepage}%
+\noindent{\bsize{18}{25}\bfseries\color{ink}#2\par}\vspace{2pt}}
+\newcommand{\bsub}[1]{\par\vspace{5pt}\noindent{\bsize{12.5}{18}\bfseries\color{sea}#1\par}\nopagebreak}
+\newcommand{\bem}[1]{\textbf{\color{ink}#1}}
+\newcommand{\bnote}[1]{\par\noindent{\bsize{9.1}{13.6}\color{mute}#1\par}}
+\newcommand{\bcap}[2]{\par\vspace{3pt}\noindent{\bsize{9.5}{14}\color{mute}\textbf{\color{sea}#1}\quad #2\par}\nopagebreak}
+\newcommand{\bpanel}[2]{\par\vspace{5pt}\begingroup\setlength{\fboxsep}{10pt}\noindent\colorbox{fog}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\color{ink}\bsize{10.6}{17}\textbf{\color{sea}#1}\quad #2\end{minipage}}\par\endgroup}
+\newenvironment{btable}[1]{\par\noindent\begingroup\bsize{10}{14}\renewcommand{\arraystretch}{1.34}\setlength{\tabcolsep}{3pt}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule}{\bottomrule\end{tabular*}\par\endgroup}
+\newcommand{\bfigstart}{\par\noindent\hbox to\linewidth\bgroup\hss\begin{tikzpicture}[x=1mm,y=1mm,every node/.style={font=\bsize{9.1}{12.6},text=ink,inner sep=1pt}]}
+\newcommand{\bfigend}{\end{tikzpicture}\hss\egroup\par}
+\setlength{\parindent}{2em}\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\bsize{10.9}{17.6}\color{ink}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
+
+% 1. 从任务二的两类测量引出两项独立预测。
+\btitle{研究问题}{从两轮分工到分层配置}
+\noindent 四个物理层 A、B、C、D 依次执行两轮。首轮为每层写下一份键和值（KV），次轮用新的查询重读首轮同层的记录。我们考察两种资源如何分配。若只有两层能保留完整历史，该选哪两层？若另有两层能使用分轮独立的注意力输出投影 \(W^O\)，这两层是否应该选在同一位置？
+
+\bsub{逐层回放的优势依赖哪些读取？}
+任务二用相同的四层主干和分轮 RMSNorm 比较三种读取方式。训练 5,000 步后，逐轮重算、次轮统一读 D、逐层回放的三种子平均困惑度（PPL）依次为 4.4403、4.4262 和 4.3969。逐层回放在三个种子上均领先，因而成为任务三的基线。
+
+在种子 9 的 256 篇故事上，正常读取时，重算比回放的交叉熵（CE）高 0.02360 nat/目标。阻止第二轮四次调用直接读取前缀后，两者仅差 0.00021。单独遮住第 7 次调用，差距缩至 0.00619，单独遮住第 8 次却扩大到 0.03360。可见，\bem{回放自身最依赖哪次读取，与它在哪次读取上比重算获益更多，是两个问题。}
+
+\bcap{表 3.1}{任务二逐层回放的终步诊断。每次单独遮挡一处，报告遮挡后减正常的 CE。}
+\begin{btable}{lcrrrr}
+物理层 & 调用序号 & 首轮遮挡 \(\Delta\)CE & 次轮遮挡 \(\Delta\)CE & \(W^O\) 梯度范数比 & 梯度余弦\\\midrule
+A & 1、5 & 0.004554 & 0.001144 & 7.65 & 0.129\\
+B & 2、6 & 0.001042 & 0.000083 & 5.30 & 0.177\\
+C & 3、7 & 0.018091 & 0.022434 & 2.45 & 0.299\\
+D & 4、8 & 0.020024 & 0.047468 & 1.62 & 0.458\\
+\end{btable}
+\bnote{遮挡用 256 篇，阻止查询位置 127 至 158 读取键位置 0 至 95，位置从 0 起算。梯度用其中 64 篇，先对每次调用的梯度取平均，再求首轮范数与次轮范数之比，以及两轮梯度的余弦。}
+
+\bsub{将窗口和投影分开选择}
+\bem{窗口位置。}在每篇故事内，分别对 AB 和 CD 各自四次单独遮挡的代价取平均，再跨故事平均，得到 0.001706 和 0.027004。CD 减 AB 为 0.025299，按故事配对重抽 5,000 次的 95\% 区间为 \([0.020971,0.029606]\)，仅反映固定权重下的故事抽样波动。这提示先尝试限制 AB。单次遮挡保留 32 至 63 个键，真实滑窗会改变两轮各位置的可见范围，联合效果仍需重训检验。
+
+\bem{投影位置。}AB 的两轮梯度幅值差异更大，方向也更不相似。在 A 层，输出投影的梯度范数比为 7.65，高于查询投影的 4.45 和前馈网络的 2.06。B 层也有相同排序。四层输出投影的梯度余弦均为正，沿合并梯度的反方向微调，两次调用都能在一阶上帮助降损。我们据此优先考察 AB 分轮，另把同样多的独立投影移至 CD，检验这一位置预测。
+
+\bpanel{两项预测}{固定投影共享方式时，AB 缩窗应优于 CD 缩窗。固定 AB 短窗时，AB 的输出投影分轮应优于 CD 分轮。第一项依据远前缀遮挡的代价，第二项依据跨轮梯度的差异，两项可以分别成立。}
+
+% 2. 模型、训练预算和终评。
+\clearpage
+\btitle{实验设计}{六组模型如何分离两项改动}
+\noindent 在逐层回放中，短窗层的两轮查询都只能看到含当前位置在内的最近 64 个词元，全局层可看见全部因果历史。分轮层为第二轮增加一份独立的 \(W^O\)，从首轮矩阵逐值复制，此后两份矩阵分别由 AdamW 更新。其他层的 \(W^O\) 仍然跨轮共享。同种子下先初始化完整基线再复制矩阵，确保各组公共参数的初值一致。
+
+\bfigstart
+\foreach \y/\n/\name in {35/1/首轮,10/2/次轮}{
+  \node[anchor=west,font=\bsize{9.8}{12}\bfseries] at (0,\y){\name};
+  \foreach \x/\l/\clr/\back/\range/\proj in {30/A/sea/fog/短窗 64/独立,69/B/sea/fog/短窗 64/独立,108/C/navy/sky/全局/共享,147/D/navy/sky/全局/共享}{
+    \fill[\back,rounded corners=1.5mm] (\x-16,\y-8.5) rectangle (\x+16,\y+8.5);
+    \node[text=\clr,font=\bsize{10.4}{13}\bfseries] at (\x,\y+3.2){\l\textsubscript{\n}\quad\range};
+    \node at (\x,\y-3.2){\proj\ \(W^O_{\l\ifnum\x<100 ,\n\fi}\)};
+  }
+  \foreach \x in {46,85,124}{\draw[mute,-{Stealth[length=1.6mm]}] (\x+0.4,\y)--(\x+6.6,\y);}
+}
+\foreach \x/\l in {30/A,69/B,108/C,147/D}{
+  \draw[densely dashed,mute,-{Stealth[length=1.5mm]}] (\x,26.5)--(\x,18.5);
+  \node[fill=white,text=mute,font=\bsize{8.6}{11}] at (\x,22.5){回放 \(\mathrm{KV}_{\l}\)};
+}
+\bfigend
+\bcap{图 3.1}{联合模型 WS。每轮从左向右计算，首轮 D 的输出进入次轮 A。虚线表示次轮直接读取首轮同层的 KV。独立、共享均指同一物理层的两轮输出投影。}
+
+每层首轮从本层输入生成 KV，次轮沿用这份 KV，梯度可沿读取路径返回首轮。查询投影和前馈网络跨轮共享，RMSNorm 分轮独立。只改变输出投影的共享方式，不改变 KV 的写入次数。
+
+\bcap{表 3.2}{六组模型及终评。短窗、分轮两列分别指短窗层与分轮投影层。CE、PPL 均先逐种子计算再取平均。}
+\begin{btable}{lccrrrr}
+组别 & 短窗 & 分轮 & 参数量 & BF16 KV（MiB） & 终评 CE & 终评 PPL\\\midrule
+R  & 无 & 无 & 33,169,920 & 4.00 & 1.48059 & 4.3956\\
+W  & AB & 无 & 33,169,920 & 2.25 & 1.46234 & 4.3161\\
+C  & CD & 无 & 33,169,920 & 2.25 & 1.50480 & 4.5033\\
+S  & 无 & AB & 33,694,208 & 4.00 & 1.47174 & 4.3568\\
+\textbf{\color{sea}WS} & AB & AB & 33,694,208 & 2.25 & 1.45321 & 4.2768\\
+D  & AB & CD & 33,694,208 & 2.25 & 1.45387 & 4.2796\\
+\end{btable}
+\bnote{组名 C、D 表示两种换位对照。W 与 C 只交换短窗位置，WS 与 D 只交换独立投影位置。各对照内参数量、缓存容量、训练目标数和有效深度相同。}
+
+\bsub{配对训练与资源核算}
+每组用种子 9、19、29 在同一张 GPU 上从头训练，基线 R 同步重跑。模型宽度 512，8 头，前馈宽度 2,048。TinyStories 数据顺序固定，使用 BF16，AdamW 学习率 0.0003、权重衰减 0.01、梯度裁剪阈值 1。每步 \(64\times512\) 个目标，共 5,000 步，每次训练预测 163,840,000 个目标。验证块 0 至 63 只作监控，用终步权重在块 64 至 255 上评估 98,304 个目标。该终评集在任务二中已使用。
+
+单序列长度 512 时，缩窗后保留 \(2\times512+2\times64=1{,}152\) 个 KV 位置，较全局的 2,048 个减少 43.75\%。解码时短窗层仅保留最新 64 个位置。每个位置包含一个键向量和一个值向量，BF16 下合计 \(2\times512\times2=2{,}048\) 字节。两层分轮增加 \(2\times512^2=524{,}288\) 个参数，占基线的 1.58\%。
+
+% 3. 仅使用预定的终步评价集判断两个位置预测。
+\clearpage
+\btitle{配对结果}{短窗放在 AB 更好，分轮位置尚无定论}
+\noindent 记 \(L_X\) 为同一种子下模型 \(X\) 的终评 CE。比较两个模型时，先在每个种子内计算左组减右组，负值表示左组更好。我们先看两个等预算的位置对照，再分析各项改动相对基线的收益。
+
+\bcap{表 3.3}{同种子终评 CE 差，单位为 nat/目标。前两行是预先确定的位置比较。末列是三个配对差的样本标准差。}
+\begin{btable}{llrrrrr}
+比较 & 考察因素 & 种子 9 & 种子 19 & 种子 29 & 均值 & 标准差\\\midrule
+\textbf{W−C} & 短窗位置 & \(-0.041556\) & \(-0.043707\) & \(-0.042117\) & \(-0.042460\) & 0.001116\\
+\textbf{WS−D} & 投影位置 & \(+0.000125\) & \(+0.002011\) & \(-0.004105\) & \(-0.000656\) & 0.003132\\\midrule
+W−R & AB 缩窗 & \(-0.014923\) & \(-0.019787\) & \(-0.020020\) & \(-0.018244\) & 0.002878\\
+S−R & 全局下 AB 分轮 & \(-0.004557\) & \(-0.007182\) & \(-0.014802\) & \(-0.008847\) & 0.005321\\
+WS−W & 短窗下 AB 分轮 & \(-0.008785\) & \(-0.006333\) & \(-0.012275\) & \(-0.009131\) & 0.002986\\
+D−W & 短窗下 CD 分轮 & \(-0.008910\) & \(-0.008344\) & \(-0.008170\) & \(-0.008475\) & 0.000387\\
+WS−R & 联合改动 & \(-0.023709\) & \(-0.026119\) & \(-0.032295\) & \(-0.027374\) & 0.004429\\
+\end{btable}
+
+\bsub{窗口换位和投影换位给出不同结果}
+\bem{短窗位置。}不增加参数时，W 在三个种子上均优于 C，配对 PPL 平均降低 4.16\%。与全局基线 R 相比，W 的平均 CE 降低 0.018244，C 则提高 0.024216。在比较的两种位置中，将完整历史留给 CD 更有利。第二轮 AB 仍可通过首轮末状态接收前文信息，因此结果不能说明 AB 无须长程信息。
+
+\bem{分轮位置。}在相同的 AB 短窗下，WS 和 D 各自在三个种子上均优于 W。直接比较 WS 与 D，WS 只在种子 29 上领先。若只看其余两对，WS 的平均 CE 反而高 0.001068。增加独立投影有收益，但收益同时包含增加参数和改变优化器状态的影响。现有证据不足以选出更优的分轮位置，也不足以判定两者等效。
+
+\bsub{短窗是否改变了分轮的收益？}
+在全局和 AB 短窗下分别解除 AB 的投影共享。以两次 CE 变化之差定义交互项
+\[
+ I=(L_{\mathrm{WS}}-L_{\mathrm W})-(L_{\mathrm S}-L_{\mathrm R}).
+\]
+若 \(I<0\)，短窗下分轮的降损更多。三个种子依次为 \(-0.004228\)、\(+0.000849\)、\(+0.002527\)，平均 \(-0.000284\)。符号随种子变化，未观察到稳定协同。该对照只改变 AB 是否缩窗和分轮，无法检验把短窗移至 CD 后，分轮优势是否也会随之移动。
+
+\bnote{PPL 按 \(\exp(L_X)\) 计算。相对变化先按种子计算 \(\exp(L_X-L_Y)-1\)，再等权平均。}
+
+\bpanel{联合方案的取舍}{与 R 相比，WS 的 PPL 平均降低 2.70\%，持久 KV 减少 43.75\%。训练中位吞吐的三种子均值从每秒 13.43 万降至 11.05 万词元，峰值分配显存从约 1,861 增至 1,880 MiB。本轮未测生成延迟。}
+
+% 4. 事后导出的局部最优解和按训练阶段汇总的轨迹。
+\clearpage
+\btitle{事后分析}{局部梯度为何偏向 AB？}
+\noindent 任务二将两轮的投影临时展开，比较相同步长下同步和独立调整的最大一阶降损。这里进一步问，若只允许两个物理层独立调整，应该选择哪两个？以下用任务三训练结束时的共享模型 R 和 W 事后复算，解释梯度指标的含义。
+
+\bsub{在八次调用上分配相同的总步长}
+冻结投影以外的参数。记 \(g_{ir}\) 为同一 CE 对第 \(i\) 个物理层第 \(r\) 轮输出投影的梯度。给定可分轮的层集合 \(J\)，限定八份投影的改动满足
+\[
+ \sum_{i,r}\|\Delta_{ir}\|_F^2\leq\varepsilon^2,\qquad
+ \Delta_{i1}=\Delta_{i2}\quad(i\notin J).
+\]
+未分轮的层仍然可以调整。对这些层，梯度在同步改动方向上的正交投影是两份相同的 \((g_{i1}+g_{i2})/2\)。解除共享后，额外允许两份矩阵作大小相等、方向相反的改动。记
+\[
+ B=\tfrac12\sum_i\|g_{i1}+g_{i2}\|_F^2,\qquad
+ d_i=\tfrac12\|g_{i1}-g_{i2}\|_F^2 .
+\]
+由正交分解和柯西不等式，最大一阶降损为
+\[
+ \mathcal D(J)=\max_{\Delta}\left(-\sum_{i,r}\langle g_{ir},\Delta_{ir}\rangle_F\right)
+ =\varepsilon\sqrt{B+\sum_{i\in J}d_i}.
+\]
+当投影非零时，沿投影后的负梯度走满步长即可取等。各层投影同样大，因此只需选 \(d_i\) 最大的两层。
+
+\bcap{表 3.4}{终步梯度复算。左侧为各层 \(d_i\)，右侧为 \(\mathcal D(J)/\mathcal D(\mathrm{ABCD})\)。先在种子内计算再平均。}
+\begin{btable}{lrrrrrrr}
+基点 & \(d_{\mathrm A}\) & \(d_{\mathrm B}\) & \(d_{\mathrm C}\) & \(d_{\mathrm D}\) & 全共享 & 仅 AB 分轮 & 仅 CD 分轮\\\midrule
+R & 0.07791 & 0.03298 & 0.02039 & 0.00937 & 74.35\% & 95.15\% & 80.46\%\\
+W & 0.10637 & 0.03391 & 0.01415 & 0.00603 & 74.27\% & 97.14\% & 77.97\%\\
+\end{btable}
+\bnote{沿用任务二的 64 篇故事，取每篇末 32 个目标，对梯度先求平均。分母是假设全部四层都可分轮时的最大一阶降损。这里没有更新权重，也没有用终评块选择层位。}
+
+\bsub{单步最优与完整训练的差别}
+若某层的两轮梯度范数为 \(a,b\)，余弦为 \(c\)，则 \(d_i=(a-b)^2/2+ab(1-c)\)。在 W 上，逐种子计算范数差项在 \(d_{\mathrm A}+d_{\mathrm B}\) 中的占比，平均为 73.15\%。因此即使两轮梯度没有相互抵消，要求同步改动仍会限制降损幅度。
+
+六份共享模型均有 \(d_{\mathrm A}>d_{\mathrm B}>d_{\mathrm C}>d_{\mathrm D}\)。在 W 上，相对全共享，AB 和 CD 分轮分别多出 \(0.136810\varepsilon\) 和 \(0.022133\varepsilon\) 的最大一阶降损。但这个排序针对固定权重、固定故事和欧氏步长。完整训练从随机初始化出发，其他参数也在变化，AdamW 还会按坐标调整步长。局部排序无法决定终评胜负。
+
+\bem{事后核对训练轨迹。}每隔 100 步取一次监控值，WS 减 D 的平均 CE 差在前 1,000 步为 \(-0.036108\)，最后 1,000 步缩至 \(-0.002864\)。早期优势有所收窄。监控点复用了相同文本，三个训练种子也只支持描述性比较，结论限于本次语料、窗口宽度和步数预算。
+\end{document}
+

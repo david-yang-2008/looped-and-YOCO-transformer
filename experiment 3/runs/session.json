@@ -1,0 +1,9 @@
+{
+  "rate": 2.53,
+  "hours": 9.0,
+  "cutoff": 1798578473.2955883,
+  "cutoff_utc": "2026-12-29T21:07:53+00:00",
+  "reserve_min": 20.0,
+  "plan": "full",
+  "planned_cost": 22.77
+}

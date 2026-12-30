@@ -1,0 +1,20 @@
+{
+  "arm": "WS",
+  "seed": 29,
+  "protocol": "task3-3fc45720921cc252",
+  "steps": 5000,
+  "seq": 512,
+  "batch": 4,
+  "accum": 16,
+  "monitor": 64,
+  "final": 192,
+  "global_batch": 64,
+  "precision": "bf16",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "torch": "2.5.0+cu124",
+  "lr": 0.0003,
+  "weight_decay": 0.01,
+  "clip": 1.0,
+  "train_sha256": "fe80487f96b88910e550af8d3327141418811d0f7fe277b28a40b161e85bc9d1",
+  "validation_sha256": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395"
+}

@@ -1,0 +1,9 @@
+contrast,seed,final_blocks,left_wins,ties,right_wins
+W-C,9,192,173,0,19
+W-C,19,192,177,0,15
+W-C,29,192,173,0,19
+W-C,seed_mean,192,186,0,6
+WS-D,9,192,86,0,106
+WS-D,19,192,90,0,102
+WS-D,29,192,106,0,86
+WS-D,seed_mean,192,99,0,93

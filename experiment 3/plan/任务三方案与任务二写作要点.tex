@@ -1,0 +1,138 @@
+% !TeX program = xelatex
+% XeLaTeX twice, or Tectonic. No external image files.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0pt]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={循环 Transformer 的长记忆与分轮参数},pdfsubject={任务三实验设计与任务二写作要点},pdfauthor={第 9 题项目组}}
+\IfFontExistsTF{Arial}{\setmainfont{Arial}}{\setmainfont{TeX Gyre Heros}}
+\IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}[BoldFont={Microsoft YaHei Bold}]}{\setCJKmainfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\definecolor{ink}{HTML}{172E43}
+\definecolor{body}{HTML}{2B4052}
+\definecolor{subtle}{HTML}{4F6476}
+\definecolor{rulec}{HTML}{CDDBE1}
+\definecolor{sea}{HTML}{006D64}
+\definecolor{sealt}{HTML}{E2F3EF}
+\definecolor{blue}{HTML}{285989}
+\definecolor{bluelt}{HTML}{E8EFF9}
+\definecolor{gold}{HTML}{A34D1C}
+\definecolor{pale}{HTML}{F3F6F8}
+\definecolor{ice}{HTML}{AEDFD7}
+\newcommand{\sz}[2]{\fontsize{#1pt}{#2pt}\selectfont}
+\newcommand{\txt}[5]{\node[anchor=north west,align=left,text=#3,font={#4},inner sep=0pt,outer sep=0pt] at (#1,#2) {#5};}
+\newcommand{\ct}[5]{\node[anchor=center,align=center,text=#3,font={#4},inner sep=0pt,outer sep=0pt] at (#1,#2) {#5};}
+\newcommand{\para}[6]{\node[anchor=north west,align=left,text width=#3mm,text=#4,font={#5},inner sep=0pt,outer sep=0pt] at (#1,#2) {#6};}
+\newcommand{\lineat}[1]{\draw[rulec,line width=.5pt] (15,#1)--(195,#1);}
+\newcommand{\heading}[3]{\txt{15}{#1}{sea}{\sz{10}{12}\bfseries}{#2}\txt{25}{#1}{ink}{\sz{13}{16}\bfseries}{#3}}
+\newcommand{\headpage}[3]{%
+\fill[sea] (15,11) rectangle (17,15);
+\txt{19.7}{11.1}{sea}{\sz{9}{11}\bfseries}{DLOPT\quad / \quad 09\qquad LOOPED TRANSFORMER\quad + \quad KV REPLAY}
+\node[anchor=north east,inner sep=0pt,font=\sz{9}{11},text=subtle] at (195,11.1) {#1};
+\lineat{19}
+\txt{15}{24.2}{ink}{\sz{21}{26}\bfseries}{#2}
+\lineat{280}
+\txt{15}{284}{subtle}{\sz{8.7}{11}}{#3}
+\ct{188}{285.6}{sea}{\sz{9.5}{12}\bfseries}{\thepage\quad / \quad 2}}
+\newenvironment{sheet}{\noindent\begin{tikzpicture}[remember picture,overlay,x=1mm,y=-1mm]
+\begin{scope}[shift={(current page.north west)}]}{\end{scope}\end{tikzpicture}\par}
+\begin{document}
+\begin{sheet}
+\headpage{任务三\quad / \quad 实验方案 · 待验证}{长记忆留给哪些层，分轮参数给哪些层？}{第 9 题 \quad 组内讨论稿\qquad 本页为待验证方案，任务二的实测依据见下一页。}
+\para{15}{37.3}{180}{body}{\sz{11.4}{17}}{我们准备在 Replay 上做两处改动。让 A、B 只看最近 64 个词元，并给它们的第二轮各配一份独立的注意力输出投影 \(W_O\)。C、D 继续读完整历史，两轮共用各自的 \(W_O\)。}
+\heading{55}{01}{主模型 WS 如何处理同一段输入？}
+\fill[pale,rounded corners=2mm] (15,63.5) rectangle (195,130);
+\ct{26}{79.5}{subtle}{\sz{10}{13}\bfseries}{首轮}
+\ct{26}{111.5}{subtle}{\sz{10}{13}\bfseries}{次轮}
+\foreach \x/\letter/\bg/\fg/\desc/\a/\b in {55/A/sealt/sea/短窗 64/1/2,93/B/sealt/sea/短窗 64/1/2,131/C/bluelt/blue/全局/0/0,169/D/bluelt/blue/全局/0/0} {
+ \foreach \y/\n in {78/1,111/2} {
+ \fill[\bg,rounded corners=1.5mm] (\x-16.5,\y-8.5) rectangle (\x+16.5,\y+8.5);
+ \ct{\x}{\y-3.3}{\fg}{\sz{10.8}{13}\bfseries}{\letter\textsubscript{\n}\quad\desc}
+ \ifnum\a=1
+ \ct{\x}{\y+3.4}{gold}{\sz{9.6}{11}}{第\,\n\,轮独立 \(W_O\)}
+ \else
+ \ct{\x}{\y+3.4}{blue}{\sz{9.6}{11}}{两轮共享 \(W_O\)}
+ \fi}
+ \draw[\fg,densely dashed,line width=.65pt,-{Stealth[length=1.5mm]}] (\x,86.8)--(\x,102.1);
+ \node[fill=pale,inner sep=1.2pt,text=\fg,font=\sz{8.5}{10}] at (\x,94.7) {回放 KV\textsubscript{\letter}};
+}
+\foreach \x in {71.8,109.8,147.8} {\foreach \y in {78,111} {\draw[subtle,line width=.75pt,-{Stealth[length=1.6mm]}] (\x,\y)--(\x+4.3,\y);}}
+\ct{105}{125.2}{subtle}{\sz{9.1}{12}}{每轮从左向右计算。首轮 D 的输出传给次轮 A，虚线表示第二轮读取首轮同层的 KV。}
+\para{15}{134.6}{180}{body}{\sz{10.1}{15}}{四个物理层重复两轮。Q、K、V 和前馈网络的权重跨轮共享，RMSNorm 仍按轮独立。次轮独立投影的初值复制自首轮。短窗含当前词元，解码时只保留最近 64 个位置的 KV。}
+\heading{151}{02}{六组实验，分别检验窗口位置和投影位置}
+\fill[ink] (15,160) rectangle (195,169);
+\foreach \x/\str in {18/组别,45/短窗层,69/分轮投影层,102/与哪一组比，检验什么} {\txt{\x}{162.4}{white}{\sz{9.8}{12}\bfseries}{\str}}
+\fill[sealt] (15,196) rectangle (195,205);
+\foreach \y/\id/\w/\s/\desc/\clr in {
+173.5/R/无/无/同机重训 Replay，作为共同基线。/body,
+182.5/W/A、B/无/与 R 比，测浅层缩窗的代价。/body,
+191.5/S/无/A、B/与 R 比，测全局注意力下的分轮收益。/body,
+200.5/WS/A、B/A、B/与 W 比，测缩窗后增加分轮投影的收益。/sea,
+209.5/D/A、B/C、D/与 WS 比，固定短窗，调换分轮投影位置。/body,
+218.5/C/C、D/无/与 W 比，固定共享方式，调换短窗位置。/body}{
+\ct{23}{\y}{\clr}{\sz{10.6}{13}\bfseries}{\id}
+\ct{51.3}{\y}{\clr}{\sz{10.1}{12}}{\w}
+\ct{78.5}{\y}{\clr}{\sz{10.1}{12}}{\s}
+\node[anchor=west,inner sep=0pt,font=\sz{9.8}{12},text=\clr] at (102,\y) {\desc};
+\draw[rulec,line width=.35pt] (15,\y+4.5)--(195,\y+4.5);}
+\para{15}{227}{180}{subtle}{\sz{9.4}{13.6}}{统一用 TinyStories，每组按种子 9、19、29 从零训练 5,000 步，比较同种子的终评交叉熵（CE，越低越好）。WS 对 R 同时改变两项，只用于报告整体精度与成本。}
+\fill[ink,rounded corners=1.6mm] (15,241) rectangle (195,275);
+\txt{20}{245.2}{ice}{\sz{10.3}{13}\bfseries}{如何判断资源分配是否合理}
+\para{20}{252.5}{108}{white}{\sz{10.1}{15.6}}{等预算下，W 优于 C 才支持把长历史留给 C、D。\\等预算下，WS 优于 D 才支持把独立投影给 A、B。\\最后比较 WS 与 W，判断新增参数是否值得。}
+\draw[white!25!ink] (133,246)--(133,270);
+\ct{164}{248.5}{ice}{\sz{9.1}{11}}{WS 相对 R 的结构成本}
+\ct{164}{257.5}{white}{\sz{13}{16}\bfseries}{KV 减少 43.75\%}
+\ct{164}{264.3}{white}{\sz{9.8}{12}}{总参数增加 1.58\%}
+\ct{164}{270}{ice}{\sz{8.3}{10}}{512 词元 · 单序列 · BF16}
+\end{sheet}
+\newpage
+\begin{sheet}
+\headpage{任务二\quad / \quad 写作与图表核对}{任务二写到哪一步，才能自然引出任务三？}{点击原表核对数据\qquad\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/blob/b6d1111/experiments/kv_reuse_5000/runs.csv}{\textcolor{sea}{训练总表}}\qquad\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/blob/b6d1111/experiments/kv_reuse_5000/probes/attention/attention.csv}{\textcolor{sea}{遮挡数据}}\qquad\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/blob/b6d1111/experiments/kv_reuse_5000/probes/representations/gradients.csv}{\textcolor{sea}{梯度数据}}}
+\para{15}{37.5}{179}{body}{\sz{11.2}{16}}{建议用一张性能表说明为什么选 Replay，再用两张分层图回答两个问题。哪些层更依赖远处信息？哪些层的两轮梯度差异更大？三项证据分别对应任务三的三个设计选择。}
+\heading{55.2}{01}{先比较 KV 来源，交代为什么从 Replay 出发}
+\para{15}{64}{180}{body}{\sz{10.3}{15}}{任务二（a）保留标准、循环和 YOCO 式模型的总表，列出参数量、有效深度、KV 开销、吞吐与稳定性。引出任务三时，重点比较下列三种分轮归一化、有效深度同为 8 的循环模型。}
+\fill[pale,rounded corners=1.4mm] (15,78) rectangle (195,99);
+\foreach \x/\name/\v/\clr in {45/每轮重算（loop\_norm）/4.4403/body,105/次轮统一读 D（yoco）/4.4262/body,165/同层回放 Replay/4.3969/sea}{
+\ct{\x}{83.6}{\clr}{\sz{9.7}{12}\bfseries}{\name}
+\ct{\x}{92.4}{\clr}{\sz{15}{18}\bfseries}{\v}}
+\draw[rulec] (75,81.5)--(75,95.5) (135,81.5)--(135,95.5);
+\para{15}{102.4}{180}{subtle}{\sz{9.5}{13.4}}{上图为 5,000 步终评困惑度（PPL）的三种子均值。种子 9、19、29 上，Replay 均优于另外两组。选它作为后续对照，可固定第二轮 KV 的来源，单独考察窗口与分轮投影。}
+\heading{118.1}{02}{再把同一组物理层放在一起看}
+\fill[pale,rounded corners=1.3mm] (15,127) rectangle (102.7,192);
+\fill[pale,rounded corners=1.3mm] (107.3,127) rectangle (195,192);
+\txt{19}{131.6}{ink}{\sz{10.6}{14}\bfseries}{图 A\quad 遮挡远前缀后，损失增加多少？}
+\fill[sea] (19.5,140.8) rectangle (22.4,143.4);
+\txt{24}{140.5}{body}{\sz{8.5}{11}}{首轮}
+\fill[blue] (37,140.8) rectangle (39.9,143.4);
+\txt{41.5}{140.5}{body}{\sz{8.5}{11}}{次轮}
+\txt{61.5}{140.5}{subtle}{\sz{8.4}{10}}{\(\Delta\)CE（nat/目标）}
+\foreach \l/\y/\one/\two in {A/151/.00455/.00114,B/161/.00104/.00008,C/171/.01809/.02243,D/181/.02002/.04747}{
+\ct{22.2}{\y}{ink}{\sz{10.3}{12}\bfseries}{\l}
+\fill[sea] (29,\y-3.2) rectangle ({29+1000*\one},\y-0.6);
+\fill[blue] (29,\y+0.6) rectangle ({29+1000*\two},\y+3.2);
+\node[anchor=west,text=sea,inner sep=0pt,font=\sz{8.5}{10}] at ({31+1000*\one},\y-1.9){0\one};
+\node[anchor=west,text=blue,inner sep=0pt,font=\sz{8.5}{10}] at ({31+1000*\two},\y+1.9){0\two};}
+\draw[rulec,line width=.4pt] (28.95,146.5)--(28.95,185.5);
+\ct{58.8}{188.3}{subtle}{\sz{8.3}{10}}{Replay\quad / \quad 种子 9\quad / \quad 256 篇故事}
+\txt{111.3}{131.6}{ink}{\sz{10.6}{14}\bfseries}{图 B\quad 两轮 \(W_O\) 梯度相差多大？}
+\txt{111.5}{140.5}{subtle}{\sz{8.5}{11}}{层\qquad 梯度范数比（首轮 / 次轮）}
+\ct{184.6}{142}{subtle}{\sz{8.5}{11}}{余弦}
+\foreach \l/\y/\v/\rho in {A/151/7.65/0.129,B/161/5.30/0.177,C/171/2.45/0.299,D/181/1.62/0.458}{
+\ct{114.4}{\y}{ink}{\sz{10.3}{12}\bfseries}{\l}
+\fill[gold] (121,\y-1.7) rectangle ({121+5.52*\v},\y+1.7);
+\node[anchor=west,inner sep=0pt,text=gold,font=\sz{9.2}{11}\bfseries] at ({123+5.52*\v},\y){\v};
+\ct{184.6}{\y}{body}{\sz{9.2}{11}}{\rho}}
+\draw[rulec,line width=.4pt] (120.95,146.5)--(120.95,185.5);
+\ct{151}{188.3}{subtle}{\sz{8.3}{10}}{Replay\quad / \quad 种子 9\quad / \quad 64 篇故事}
+\para{15}{196.1}{86.5}{body}{\sz{9.7}{14.4}}{只阻止末 32 个查询读取前 96 个位置。两轮中，C、D 的损失增量都更大，因此先检验 A、B 缩窗。遮挡实验不能证明缩窗无损，窗口宽度 64 沿用任务二的设置。}
+\para{107.5}{196.1}{87.5}{body}{\sz{9.7}{14.4}}{先跨故事平均梯度，再计算范数比。A、B 的 \(W_O\) 范数比均高于同层 \(W_Q\) 和 FFN，故优先检验输出投影。四层余弦均为正，范数差异不足以证明梯度冲突。}
+\fill[sealt,rounded corners=1.5mm] (15,222.5) rectangle (195,260);
+\fill[sea] (15,222.5) rectangle (16.3,260);
+\txt{20}{226.5}{sea}{\sz{10.5}{13}\bfseries}{任务二结尾可以这样过渡}
+\para{20}{234}{170}{ink}{\sz{10.6}{16}}{在同层回放模型中，C、D 对远前缀的直接读取更敏感，A、B 的注意力输出投影则表现出更大的跨轮梯度幅值差异。这提示我们可以分别安排记忆与参数。若只允许两层保留完整历史、两层拥有分轮输出投影，把前者留给 C、D、后者分给 A、B，能否优于相同预算下的反向分配？任务三将分别调换两种资源的位置来检验这一预测。}
+\para{15}{265.2}{180}{subtle}{\sz{9.5}{13.4}}{\textbf{定稿前核对}\quad 两张图都取 Replay 的种子 9。分层结论限于这个检查点。原 YOCO 式窗口实验只限制第二轮读取 D 的范围，与任务三的双轮同层短窗分开表述。}
+\end{sheet}
+\end{document}
+

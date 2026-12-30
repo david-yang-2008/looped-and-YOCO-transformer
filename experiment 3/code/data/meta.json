@@ -1,0 +1,16 @@
+{
+  "original": {
+    "train": "c1d0f279cd9afd71cb6cb8820d5c246731ea2090cc64099ad1cd87d359d3a630",
+    "validation": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395",
+    "tokenizer": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e"
+  },
+  "dtype": "<u2",
+  "tokens": {
+    "train": 163840001,
+    "validation": 5070729
+  },
+  "sha256": {
+    "train": "fe80487f96b88910e550af8d3327141418811d0f7fe277b28a40b161e85bc9d1",
+    "validation": "c43b5c3080e7ba19677661d0d94cfee205f859be1af9397768293dedd8174395"
+  }
+}

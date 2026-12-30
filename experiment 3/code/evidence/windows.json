@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "seed": 19,
+  "direction": "CE(local_last) - CE(local_first)",
+  "blocks": 192,
+  "stories": 256,
+  "final_ce_delta": -0.01415395736694336,
+  "block_mean": -0.014154034977157911,
+  "block_n_negative": 129,
+  "story_mean": -0.013405311270616949,
+  "story_ci95": [
+    -0.03148039892257657,
+    0.0032744357973569956
+  ],
+  "story_ci_includes_zero": true,
+  "story_n_negative": 134,
+  "story_n_positive": 122,
+  "bootstrap_seed": 966,
+  "resamples": 5000,
+  "bootstrap_unit": "paired story",
+  "interval_scope": "Model weights fixed. No training-seed uncertainty.",
+  "inputs": {
+    "local_last": "7e3965845553852664420b6f2de8e6e95e02c9dc3d34c5f90c239f597fd56aa0",
+    "local_first": "c7e79a02c28843a30cf5d13a416f4f51822a8d2deac210af5d48a8ce5ca67067"
+  }
+}
