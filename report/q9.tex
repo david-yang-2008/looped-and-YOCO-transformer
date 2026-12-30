@@ -67,6 +67,52 @@
 \newenvironment{btable}[1]{\par\noindent\begingroup\tablefont\renewcommand{\arraystretch}{1.4}\setlength{\tabcolsep}{3pt}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule}{\bottomrule\end{tabular*}\par\endgroup}
 
 
+% 宽页只用于单层总图。同一层视图中，行数定高度，列数定宽度。
+\makeatletter
+\newcommand{\widesheet}{\clearpage
+  \paperwidth=297mm\paperheight=210mm
+  \newgeometry{left=15mm,right=15mm,top=20mm,bottom=17.5mm,headheight=22pt,headsep=3mm,footskip=10mm}
+  \paperwidth=297mm\paperheight=210mm
+  \textwidth=267mm\textheight=172.5mm
+  \hsize=\textwidth\linewidth=\textwidth\columnwidth=\textwidth
+  \vsize=\textheight\@colht=\textheight\@colroom=\textheight
+  \setlength{\headwidth}{\textwidth}\special{papersize=297mm,210mm}}
+\newcommand{\normalpage}{\clearpage
+  \paperwidth=210mm\paperheight=297mm\restoregeometry
+  \setlength{\headwidth}{\textwidth}\special{papersize=210mm,297mm}\bodyfont\baselineskip=18pt\normalbaselineskip=18pt}
+\makeatother
+\definecolor{thinblue}{HTML}{EAF1F8}
+\definecolor{sheet}{HTML}{D8E4EA}
+\tikzset{
+ tensor/.style={draw=ink,line width=.69pt,fill=white},
+ weight/.style={draw=navy,line width=.73pt,dash pattern=on 2.1pt off 1.36pt,fill=thinblue},
+ track/.style={draw=ink,line width=.75pt,-{Stealth[length=1.95mm,width=1.44mm]}},
+ bypass/.style={track,draw=burn,line width=.92pt,rounded corners=1.6mm},
+ reading/.style={track,draw=sea,line width=.93pt,rounded corners=.9mm},
+ ms/.style={font=\sffamily\fontsize{10.2pt}{13pt}\selectfont},
+ mf/.style={font=\sffamily\fontsize{11.8pt}{14pt}\selectfont},
+ mi/.style={font=\sffamily\bfseries\fontsize{11.4pt}{14pt}\selectfont,text=sea},
+ md/.style={font=\sffamily\fontsize{10pt}{13pt}\selectfont,text=mute},
+ plus/.style={circle,draw=burn,fill=white,line width=.8pt,text=burn,inner sep=0pt,minimum size=5.7mm,font=\large}}
+% 矩阵块与 8 个头。只画头的分界，不逐个画 512 个元素。
+\newcommand{\dmat}[4]{%
+ \draw[tensor,fill=#4] (#1,#2) rectangle ++(12,12);
+ \node[mf] at (#1+6,#2+6){$#3$};}
+\newcommand{\sliceheads}[3]{%
+ \draw[tensor] (#1,#2) rectangle ++(12,12);
+ \fill[sea!28] (#1+1.5,#2+.16) rectangle ++(1.5,11.68);
+ \foreach \v in {1,...,7}{\draw[navy!60,line width=.35pt] (#1+1.5*\v,#2)--++(0,12);}
+ \node[mf,fill=white,inner sep=.62pt] at (#1+6,#2+6){$#3$};}
+\newcommand{\dweight}[4]{%
+ \draw[weight] (#1,#2) rectangle ++(#3,12);
+ \node[mf,text=navy] at (#1+#3/2,#2+6){$#4$};}
+\newcommand{\wideact}[3]{%
+ \draw[tensor,fill=fog] (#1,#2) rectangle ++(48,12);
+ \foreach \v in {1,2,3}{\draw[sea!38,line width=.38pt] (#1+12*\v,#2)--++(0,12);}
+ \node[mf,fill=fog,inner sep=.75pt] at (#1+24,#2+6){$#3$};}
+\newcommand{\rack}[4]{%
+ \foreach \j in {7,...,0}{\draw[draw=#4,fill=white,line width=.43pt]
+ (#1+.6*\j,#2+.60*\j) rectangle ++(#3,24);}}
 \raggedbottom
 \begin{document}\bodyfont\color{ink}
 \setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
@@ -121,136 +167,239 @@
 \par 一般地，$P$ 个物理层中有 $m$ 层运行 $R$ 轮，调用数为 $P+(R-1)m$。全量重算每次都写，回放时若每 $s$ 轮刷新，缓存组数为 $G=P-m+m\lceil R/s\rceil$。批量 $B$、长度 $T$、总键值头宽 $d$、每元素 $b$ 字节时，缓存占 $2BTdGb$ 字节。例如四层循环两轮，若 $s=2$，同一时刻需要保存的记录就从八组减到四组。每个查询仍要遍历可见历史。重复段的完整注意力计算量依然按 $RmT^2d$ 的量级增长。即使只保留首轮记录，也要为每轮的查询和加权求和付出计算。
 \par 固定层宽和序列长度，增加轮数可以保持主干矩阵数不变，却会按轮数增加重复段的计算。反过来，固定计算预算，多算一轮就要让出部分宽度或减少训练词元。上下文越长，省下的缓存字节越多，完整注意力的二次成本也越突出。这给出了在不同层限制可见范围的动机。
 
-\qnext{从词元到预测，展开一次调用}{任务二（a）\quad 模型与计算}
+\widesheet
+\qstart{一层 Transformer 的矩阵运算全图}{任务二（a）\quad 模型与计算}
 \chapterline{二\quad 把参数量、计算深度和缓存分开比较}
-我们用 PyTorch 从零搭建仅解码器模型 \refs{8}。先看一个词元怎样走过网络。图中一张矩阵代表一条长为 $T$ 的序列，批量 $B$ 份并行。每行对应一个位置，行宽 $d=512$。
+\noindent 我们用 PyTorch 从零实现仅解码器模型 \refs{8}。图 2 展开一次生成新 KV 的调用。取序列长度 $T=512$，主干宽度 $d=512$。从 $X$ 沿主线向右，跟踪一个词元如何汇入前文、通过门控，再进入下一层。
+\par\noindent\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1mm,y=1mm,every node/.style={font=\sffamily\smallfont,inner sep=1.1pt,text=ink}]
+\path[use as bounding box] (-1,-1) rectangle (321,154);
+\draw[line,line width=.6pt] (0,0) rectangle (320,153);
+% 一张主图，虚框的宽与输出宽对齐。残差分别跨过注意力与前馈。
+\node[mi,anchor=west] at (4,146){单层计算 \quad $i=1,\ldots,N$};
+\draw[tensor] (5,134) rectangle ++(7,5);\node[ms,anchor=west] at (14,136.5){激活值};
+\draw[weight] (38,134) rectangle ++(7,5);\node[ms,anchor=west] at (47,136.5){可学习矩阵};
+\draw[track] (77,136.5)--(86,136.5);\node[ms,anchor=west] at (88,136.5){运算};
+\draw[bypass] (105,136.5)--(114,136.5);\node[ms,anchor=west,text=burn] at (116,136.5){残差};
+\draw[bypass] (10,84)--(10,123)--(121,123)--(121,81);
+\node[ms,fill=white,text=burn] at (64,123){直接保留 $X=H_{i-1}$};
+\draw[bypass] (132,84)--(132,145)--(302,145)--(302,81);
+\node[ms,fill=white,text=burn] at (214,145){直接保留 $U$，绕过整个门控前馈网络};
+\node[mi,anchor=west] at (16,113){多头因果注意力};
+\node[mi,anchor=west] at (140,136){SwiGLU 门控前馈};
+\node[md,anchor=west] at (140,128){两条支路都从同一份 $Y$ 出发，宽度都扩至 $4d$。};
+% X 与 Z 同为 T x d，叠片示意批量。
+\foreach \j in {2,1}{\draw[tensor,line width=.45pt] (4-.95*\j,72+.95*\j) rectangle ++(12,12);}
+\dmat{4}{72}{X}{white}
+\node[ms] at (10,68){$T\times d$};
+\node[md,anchor=west] at (2,91){$B$};
+\draw[track] (16,78)--(26,78);\node[ms] at (21,82){RMS};
+\dmat{26}{72}{Z}{white}
+\draw[track] (38,78)--(44,78);
+\node[ms] at (32,68){$T\times d$};
+\node[md,anchor=west] at (16,102){按列切成 8 头};
+\node[md,anchor=west] at (16,95){每头 64 列};
+\foreach \xx/\letter in {44/Q,57/K,70/V}{
+  \dweight{\xx}{90}{12}{W^{\letter}}
+  \sliceheads{\xx}{72}{\letter}
+  \draw[track,navy] (\xx+6,90)--(\xx+6,84);
+  \node[ms,text=navy] at (\xx+6,106){$d\times d$};}
+\node[ms] at (69,113){$Z\,[W^Q\mid W^K\mid W^V]$};
+\sliceheads{89}{72}{O}
+\dweight{105}{90}{12}{W^O}
+\node[ms,text=navy] at (111,106){$d\times d$};
+\draw[track,navy] (111,90)--(111,84);
+\draw[track] (101,78)--(105,78);
+\dmat{105}{72}{J}{thinblue}
+\node[ms] at (103,113){$J=O W^O$};
+\node[plus] (ad) at (121,78){$+$};
+\draw[ink,line width=.8pt] (117,78)--(ad) (ad)--(126,78);
+\dmat{126}{72}{U}{pale}
+\node[ms] at (122,67){$U=X+J$};
+\draw[track] (138,78)--(148,78);\node[ms] at (143,82){RMS};
+\dmat{148}{72}{Y}{white}
+\node[ms] at (154,68){$T\times d$};
+% 前馈。右乘矩阵与正下方激活共列，分支的元素积保留 4d 列。
+\foreach \y/\a in {105/g,66/u}{
+  \dweight{170}{\y}{48}{}
+  \foreach \v in {1,2,3}{\draw[navy!45,thin,densely dashed] (170+\v*12,\y)--++(0,12);}
+  \node[mf,text=navy,fill=thinblue] at (194,\y+6){$W^{\a}\quad d\times4d$};
+}
+\draw[track,navy] (194,105)--(194,99);
+\draw[track,navy] (194,66)--(194,60);
+\draw[track,rounded corners=.85mm] (160,78)--(165,78)|-(170,93);
+\draw[track,rounded corners=.85mm] (160,78)--(165,78)|-(170,54);
+\fill[ink] (165,78)circle(.55mm);
+\wideact{170}{87}{G=\mathrm{SiLU}(Y W^g)}
+\wideact{170}{48}{L=Y W^u}
+\node[ms,text=sea] at (194,121.5){门支路};
+\node[ms,text=sea] at (194,82.5){内容支路};
+\node[op,draw=sea,minimum size=6mm] (had) at (226,78){$\odot$};
+\draw[track,rounded corners=.75mm] (218,93)-|(had.north);
+\draw[track,rounded corners=.75mm] (218,54)-|(had.south);
+\draw[track] (had)--(234,78);
+\wideact{234}{72}{G\odot L}
+\draw[<->,sea,thin] (234,67)--node[fill=white,ms,text=sea]{$4d=2{,}048$ 列}(282,67);
+\draw[weight] (286,90) rectangle (298,138);
+\foreach \v in {1,2,3}{\draw[navy!45,densely dashed] (286,90+\v*12)--++(12,0);}
+\node[mf,text=navy,fill=thinblue] at (292,114){$W^d$};
+\node[ms,text=navy,rotate=90] at (282,114){$4d\times d$};
+\draw[track,navy] (292,90)--(292,84);
+\draw[track] (282,78)--(286,78);
+\dmat{286}{72}{D}{thinblue}
+\node[plus] (af) at (302,78){$+$};
+\draw[ink,line width=.8pt] (298,78)--(af) (af)--(306,78);
+\dmat{306}{72}{H_i}{pale}
+\node[ms] at (312,68){$T\times d$};
+\node[ms] at (258,111){$D=(G\odot L) W^d$};
+\node[ms] at (258,102){$H_i=U+D$};
+\node[md] at (258,93){逐行处理，行数不变};
+\node[md,align=left,anchor=west] at (235,52){同一行的第 $j$ 个门值只乘第 $j$ 个内容。\\乘完仍有 2,048 列，右乘 $W^d$ 才回到 512 列。};
+% 放大一个注意力头。彩色切片从 Q、K 下接到 S，并与 V 同头配对。
+\draw[reading] (46.25,72)--(46.25,64)--(14,47)--(14,42.3);
+\draw[reading] (59.25,72)--(59.25,64)--(26,47)--(26,42.3);
+\node[ms,text=sea,fill=white] at (33.5,57.2){RoPE};
+\node[ms,text=sea,fill=white] at (49.8,59){RoPE};
+\draw[reading] (72.25,72)--(72.25,62)--(86.5,56)--(86.5,38.4);
+\node[ms,text=sea,anchor=west] at (74,65){仅拆头};
+\rack{7}{14}{24}{ink}
+\rack{49}{14}{24}{sea}
+\foreach \a/\c in {7/ink,49/sea}{
+  \fill[\c!9] (\a,14) rectangle ++(24,24);
+  \foreach \i in {0,...,5}{\foreach \j in {0,...,5}{
+    \ifnum\j>\i
+      \fill[white] (\a+4*\j,34-4*\i) rectangle ++(4,4);
+      \ifnum\a=7 \draw[line,line width=.4pt] (\a+4*\j+.9,34-4*\i+.9)--++(2.2,2.2);\fi
+    \else
+      \ifnum\a=49 \pgfmathtruncatemacro{\sat}{14+mod(31*\i+23*\j+27,70)}
+        \fill[sea!\sat] (\a+4*\j,34-4*\i) rectangle ++(4,4);
+      \fi
+    \fi}}
+  \draw[white,step=4mm,line width=.46pt,shift={(\a,14)}] (0,0) grid (24,24);
+  \draw[\c,line width=.68pt] (\a,14) rectangle ++(24,24);
+}
+\node[ms,rotate=90] at (3,26){$T$ 个查询};
+\node[ms] at (19,10){$T$ 个键};
+\node[ms] at (21,4){$S_h=Q_h K_h^{\mathsf T}/8 + M$};
+\draw[track] (35.4,26)--(49,26);
+\node[ms] at (42,31.2){逐行};\node[ms] at (42,21){softmax};
+\node[ms] at (61,9){$P_h\quad T\times T$};
+\rack{85}{14}{3}{sea}
+\node[mf] at (81,26){$\times$};
+\node[ms,align=center] at (88,8){$V_h$\\$T\times64$};
+\draw[track] (93,26)--(108,26);
+\rack{108}{14}{3}{ink}
+\node[ms,align=center] at (111,8){$P_h V_h$\\$T\times64$};
+\draw[reading] (109.5,38.3)--(109.5,51)--(91.25,57)--(91.25,72);
+\node[ms,anchor=west,text=sea] at (107,56){拼接 8 头};
+\node[md,anchor=west] at (3,61){局部放大 $2\times$};
+\node[md,anchor=west] at (47,49){斜线挡住未来位置};
+\draw[line] (137,5)--(137,43);
+% 左下实物形状，右下从面积得到参数及计算量。
+\node[mi,anchor=west] at (144,37){按面积数参数};
+\node[ms,anchor=west] at (144,27){注意力 \quad $4\times d^2$};
+\node[ms,anchor=west] at (144,18){前馈层 \quad $3\times 4d^2$};
+\node[ms,anchor=west] at (144,9){合计 \quad $16d^2=4{,}194{,}304$};
+\draw[line] (219,5)--(219,43);
+\node[mi,anchor=west] at (225,37){按行数算一次前向的乘加数};
+\node[ms,anchor=west] at (225,27){七个线性投影合计 \quad $16BTd^2$};
+\node[ms,anchor=west] at (225,18){两次注意力乘法，按完整方阵 \quad $2BT^2d$};
+\node[ms,anchor=west] at (225,9){读旧 KV 可跳过 $W^K,W^V$ \quad 省 $2BTd^2$};
+\end{tikzpicture}}\par
+\captionline{图 2}{实框沿行排词元，虚框是右乘矩阵。$Z=\mathrm{RMSNorm}(X)$，$Y=\mathrm{RMSNorm}(U)$。每张 $Q,K,V$ 的 8 个竖条各有 64 列。下方叠片按头展开，只有 $Q_h,K_h$ 做旋转。斜线表示在 softmax 前加 $-\infty$，色深示意权重，非实测值。两处 RMS 均按行计算 $x\odot\gamma/\sqrt{\|x\|_2^2/d+10^{-6}}$，增益 $\gamma$ 单独学习。一次乘加含一次乘法和一次加法。}
+\noindent{\smallfont\color{mute}\textbf{推理存储}\quad $B=1$ 时，一个 $T\times d$ 的 BF16 激活占 0.5 MiB。八头的注意力权重若完整展开，占 $8T^2\times2$ 字节，即 4 MiB。逐词生成需要留存的是各组 $K,V$，每组两张 $T\times d$，合计 1 MiB。\\
+\textbf{训练存储}\quad 设独立参数有 $n$ 个。以 FP32 保存权重、梯度和 AdamW 的一、二阶矩，四项合计约 $16n$ 字节，另计激活和临时量。同一矩阵调用两轮，梯度相加，四项仍各留一份。\par}
+\normalpage
 
+\qnext{从词表到预测，追踪第七次读取}{任务二（a）\quad 模型与计算}
+\noindent\boldt{先沿词表走一遍。}\quad 输入编号 $j$ 选出词表 $E$ 的第 $j$ 行。在输出端，末归一化后的隐藏状态乘 $E^\top$。第 $j$ 列用同一个词向量为候选词 $j$ 打分。模型用每个位置的分数预测下一个词元。
 \figstart
-\draw[line] (0,0) rectangle (166,166);
-\draw[line] (0,130)--(166,130) (0,51)--(166,51);
-\node[stepname] at (2,161){01\quad 输入与输出共用词表};
-\node[boxx,minimum width=8mm,minimum height=3.6mm] at (70,161){};
-\node[sm,anchor=west] at (75,161){激活值};
-\node[parx,minimum width=8mm,minimum height=3.6mm] at (97,161){};
-\node[sm,anchor=west] at (102,161){可训练参数};
-\draw[ray] (130,161)--(140,161);\node[sm,anchor=west] at (141,161){运算};
-\node[boxx,minimum width=14mm,minimum height=12mm] (ids) at (11,140) {编号\\$T$};
-\node[parx,minimum width=45mm] (E) at (82,153) {$E\quad 32{,}000\times512$};
-\node[boxx,minimum width=21mm,minimum height=12mm] (x) at (43,140) {$H_0$\\$T\times512$};
-\node[boxx,fill=fog,minimum width=32mm,minimum height=12mm] (blk) at (77,140) {调用 $N$ 次\\$H_1,\ldots,H_N$};
-\node[boxx,minimum height=12mm,minimum width=22mm] (f) at (111,140) {末归一化\\$T\times512$};
-\node[boxx,minimum height=12mm,minimum width=29mm] (lo) at (148,140) {词表打分\\$T\times32{,}000$};
-\draw[ray] (ids)--node[above,sm]{查行}(x);
-\draw[ray] (x)--(blk);\draw[ray] (blk)--(f);\draw[ray] (f)--node[above,sm]{$E^\top$}(lo);
-\draw[ray,navy] (E.west)-|(25,144);\draw[ray,navy] (E.east)-|(127.5,144);
-\node[stepname] at (2,125){02\quad 单次调用的注意力};
-\node[desc,anchor=east] at (163,125){每头宽 $64$，共 $8$ 头。叠片表示拆头。};
-\node[boxx,minimum width=17mm,minimum height=13mm] (h) at (12,98) {$H_{i-1}$\\$T\times d$};
-\node[boxx,minimum height=13mm,minimum width=11mm] (z) at (37,98) {$Z_i$\\$T\!\times\!d$};
-\draw[ray] (h)--node[above,sm]{RMS}(z);
-\draw[res] (h.north)--(12,119)-|(150,101);\node[fill=white,sm,text=burn] at (49,119){残差直连，保留原输入};
-\foreach \y/\a/\rot in {110/Q/RoPE,94/K/RoPE,78/V/拆头}{
- \node[parx,minimum width=19mm,minimum height=10mm] (m\a) at (60,\y){$W^{\a}$\\$512^2$};
- \draw[ray] (z.east)--(46,98)|-(m\a.west);
- \foreach \u in {2,1,0}{\draw[ink,fill=white,line width=.45pt] (84+\u,\y-5+\u) rectangle (102+\u,\y+5+\u);}
- \node[align=center,sm] at (93,\y) {$\a$\\$T\times64$};
- \draw[ray] (m\a.east)--node[above,sm]{\rot}(84,\y);}
-\node[desc,anchor=west] at (3,85){RMS 为逐行归一化};
-\node[desc,anchor=west] at (3,79){$Q,K$ 拆头后旋转};
-\node[desc,anchor=west] at (3,73){$V$ 仅拆头};
-\foreach \x in {59,94,125}{
-\foreach \u in {2,1,0}{\draw[sea,fill=fog,line width=.5pt] (\x-10+\u,55+\u) rectangle (\x+10+\u,67+\u);}}
-\node[align=center,sm] at (59,61){分数 $F$\\$T\times T$};
-\node[align=center,sm] at (94,61){权重 $P$\\$T\times T$};
-\node[align=center,sm] at (125,61){$PV$\\$T\times64$};
-\draw[ray] (104,110)--(108,110)--(108,70.8)-|(59,67);
-\draw[ray] (104,94)--(108,94);\fill[ink](108,94)circle(.54mm);
-\draw[ray] (104,78)--(125,78)--(125,69);
-\node[align=center,sm,anchor=west] at (3,61) {$F=QK^{\mathsf T}/8+M$\\未来位置加 $-\infty$};
-\draw[ray] (71,61)--node[above,sm]{逐行}node[below,sm]{softmax}(84,61);
-\draw[ray] (106,61)--node[above,sm]{$\times$}(115,61);
-\node[boxx,minimum width=22mm,minimum height=11mm] (o) at (150,61){$O_i$\\$T\times512$};
-\draw[ray] (137,61)--(o.west);\node[sm,anchor=east] at (149,72){拼接 8 头};
-\node[parx,minimum width=22mm,minimum height=10mm] (wo) at (150,81){$W^O$\\$512^2$};
-\node[op] (su) at (150,98){$+$};\draw[ray](o.north)--(wo);\draw[ray](wo)--(su);
-\node[boxx,minimum height=12mm,minimum width=18mm,fill=pale] (u) at (126,98){$U_i$\\$T\times d$};
-\draw[ray](su)--(u);\node[sm,text=burn] at (126,87.8){进入下图};
-\node[stepname] at (2,46){03\quad 同一位置内的门控前馈网络};
-\node[desc,anchor=east] at (163,46){$f=2{,}048$，$\odot$ 为对应元素相乘};
-\node[boxx,minimum height=12mm,minimum width=16mm,fill=pale] (ui) at (12,20){$U_i$\\$T\times d$};
-\node[boxx,minimum height=12mm,minimum width=13mm] (yi) at (38,20){$Y_i$\\$T\times d$};
-\draw[ray](ui)--node[above,sm]{RMS}(yi);
-\foreach \y/\a in {28/g,11/u}{
-\node[parx,minimum height=10mm,minimum width=18mm] (w\a) at (61,\y){$W^\a$\\$d\times f$};
-\draw[ray](yi.east)--(48,20)|-(w\a.west);}
-\node[boxx,minimum width=16mm,minimum height=10mm] (gt) at (91,28){门值\\$T\times f$};
-\node[boxx,minimum width=16mm,minimum height=10mm] (up) at (91,11){内容\\$T\times f$};
-\draw[ray](wg)--node[above,sm]{SiLU}(gt);\draw[ray](wu)--(up);
-\node[op] (prod) at (106,20){$\odot$};\draw[ray](gt.east)-|(prod.north);\draw[ray](up.east)-|(prod.south);
-\node[parx,minimum height=10mm,minimum width=16mm] (wd) at (122,20){$W^d$\\$f\times d$};
-\node[op] (sh) at (137,20){$+$};\draw[ray](prod)--(wd);\draw[ray](wd)--(sh);
-\draw[res](ui.north)--(12,38)-|node[pos=.35,above,sm,text=burn]{第二条残差保留 $U_i$}(sh.north);
-\node[boxx,fill=fog,minimum height=12mm,minimum width=17mm] (hi) at (154,20){$H_i$\\$T\times d$};
-\draw[ray](sh)--(hi);\node[desc] at (139,7){传给下一次调用};
+\draw[line] (0,0)rectangle(166,53);
+\node[stepname] at (2,48){输入查一行};
+\node[stepname,anchor=east] at (164,48){输出按列打分};
+% 词表 E 与 E 转置，省略绝大多数词条。
+\draw[weight] (54,19)rectangle++(10,30);
+\foreach \y in {20,22,24,26,28,40,42,44,46,48}{\draw[navy!40,thin](54,\y)--++(10,0);}
+\fill[sea!60] (54,24)rectangle++(10,2);
+\node[text=navy] at (59,35){$E$};
+\node[sm] at (59,30){$\vdots$};
+\node[sm,text=sea,anchor=east] at (53,25){第 $j$ 行};
+\node[sm,anchor=west] at (65,41){$32{,}000\times d$};
+\node[sm,anchor=west] at (65,34){同一份权重};
+\draw[reading] (64,25)--(78,25)--(78,29)--(88,29)--(88,36)--(124,36);
+\draw[weight] (124,31)rectangle++(30,10);
+\foreach \x in {125,127,129,131,133,145,147,149,151,153}{\draw[navy!40,thin](\x,31)--++(0,10);}
+\fill[sea!60] (147,31) rectangle++(2,10);
+\node[text=navy] at (138,36){$E^\top$};
+\node[text=sea,sm,anchor=west] at (148,44){第 $j$ 列};
+\node[sm,anchor=east] at (122,41){$d\times32{,}000$};
+\draw[tensor](8,6) rectangle++(30,10);
+\foreach \x/\y in {9/6,12/14,14/8,31/10,35/7,10/12}{\fill[navy!45](\x,\y)rectangle++(1,1);}
+\fill[sea!18](8,10)rectangle++(30,2);\fill[sea](31,10)rectangle++(2,2);
+\node[sm] at (20,22){编号的独热表示};
+\node[sm] at (23,2.8){$T\times32{,}000$};
+\draw[track](38,11)--node[above,sm]{查表}(54,11);
+\draw[track,navy](59,19)--(59,16);
+\draw[tensor](54,6)rectangle++(10,10);\fill[sea!30](54,10)rectangle++(10,2);
+\node[sm] at (59,2.8){$H_0$};
+\node[sm] at (59,11){$E_j$};
+\draw[track] (64,11)--node[above,sm]{调用 $N$ 次}(95,11);
+\draw[tensor] (95,6) rectangle++(10,10);
+\fill[sea!22] (95,10) rectangle++(10,2);
+\node[sm] at (100,11){$Z_*$};\node[sm] at (100,2.8){$T\times d$};
+\node[sm] at (100,21){$Z_*=\mathrm{RMSNorm}(H_N)$};
+\draw[track] (105,11)--node[above,sm]{右乘}(124,11);
+\draw[track,navy](139,31)--(139,16);
+\draw[tensor](124,6) rectangle++(30,10);
+\fill[sea!17](124,10)rectangle++(30,2);\fill[sea!27](147,6)rectangle++(2,10);
+\fill[sea](147,10)rectangle++(2,2);
+\node[sm] at (139,2.8){$T\times32{,}000$};
+\node[sm,anchor=west] at (140,21){一个分数};
+\draw[ray] (151,19)--(148,12);
+\node[sm,anchor=west] at (4,36){第 $t$ 个位置的编号是 $j$};
+\draw[reading](32,32)--(36,29)--(36,18)--(32,12.2);
 \figend
-\captionline{图 2}{从左至右阅读。中图把一次注意力向下展开，再沿右边的输出投影向上读。虚框内的矩阵参与右乘，标记 $512^2$ 表示 $512\times512$。这里画出新写 KV 的调用，复用时改接图 3 的来源。}
-\par 对一行 $x$，归一化给出 $x\odot\gamma/\sqrt{\|x\|_2^2/d+10^{-6}}$，每处都有可学习的增益 $\gamma$。注意力把其他位置的内容带回来，得到 $U_i=H_{i-1}+O_iW^O$。前馈层再对每一行单独筛选，得到 $H_i=U_i+[\mathrm{SiLU}(Y_i W^g)\odot(Y_i W^u)]W^d$。最后对词表打分做 softmax，用真实的下一词元计算交叉熵（CE）。
-\par 取 $T=512$。按 BF16 计，一条序列的 $H_i$ 占 0.5 MiB。八个头的注意力权重 P 若完整展开，占 $8\times512^2\times2$ 字节，即 4 MiB。这些是本次计算的中间量。逐词解码时，长期保存的是每层历史位置的 $K,V$。
-
-\qnext{算一行注意力，追踪第七次读取}{任务二（a）\quad 模型与计算}
-\noindent\boldt{第 7 次调用查哪一份记录？}\quad 令 $Z_i$ 表示归一化后的 $H_{i-1}$。第 7 次总用当前的 $Z_7$ 生成查询。可供选择的三份 KV 则分别来自 $Z_7$、$Z_4$ 和 $Z_3$。复用时可省去本次的键值投影。
-
+\captionline{图 3a}{绿色横带跟踪位置 $t$。输入处用独热矩阵说明查表原理，代码直接按编号取行。两端的词表轴均有省略。输出行经 softmax 得到概率，再与真实下一词元计算交叉熵。}
+\par \noindent\boldt{再放大第 7 次调用。}\quad 三种读法都由当前 $H_6$ 归一化得到 $Z_7$，用 C 的 $W^Q$ 计算新查询 $Q_7$。沿图 2 中 $K,V$ 两列向上追溯，能找到三种不同的写入时刻。
 \figstart
-\fill[paper] (0,0) rectangle (166,95);
-\node[stepname] at (2,90){共用的查询路径};
-\node[boxx,minimum width=23mm,minimum height=10mm] (qz) at (15,76) {$H_6\to Z_7$};
-\node[parx,minimum width=18mm,minimum height=10mm] (wq) at (41,76) {$W^Q_{\mathrm C}$};
-\node[boxx,minimum width=25mm,minimum height=10mm] (q7) at (80,76) {$Q_7$ 每头 $T\!\times\!64$};
-\draw[ray] (qz)--(wq);\draw[ray] (wq)--node[above,sm]{拆头}node[below,sm]{RoPE}(q7);
-\node[boxx,fill=white,minimum height=11mm,minimum width=29mm] (out) at (149,76){$O_7$ 拼接\\$T\times512$};
-\node[boxx,minimum height=9mm,fill=fog] (read) at (120,76){注意力};\draw[ray](q7)--node[above,sm]{与键匹配}(read);
-\draw[ray](read)--(out);
-\node[desc,align=center] at (145,60){按行 softmax\\再对 $V$ 加权};
-\node[stepname] at (2,60){三选一的键值来源};
-\node[desc,anchor=east] at (109,60){仅首行在第 7 次新写};
-\foreach \y/\a/\b/\c/\la/\cl in {47/7/6/C/分轮重算/navy,29/4/3/D/末层共享/burn,11/3/2/C/逐层回放/sea}{
-\node[anchor=west,text=\cl,font=\sffamily\bfseries\smallfont] at (2,\y){\la};
-\node[boxx,minimum height=10mm,minimum width=21mm] (z\a) at (34,\y){$H_{\b}\to Z_{\a}$};
-\node[parx,minimum height=10mm,minimum width=23mm] (w\a) at (61,\y){$W^K_{\mathrm \c},\, W^V_{\mathrm \c}$};
-\draw[ray](z\a)--(w\a);
-\draw[ray](w\a)--node[above,sm]{旋转 $K$}(87,\y);
-\foreach \dpt in {2,1,0}{\draw[\cl,fill=white] (87+\dpt,\y-5+\dpt) rectangle (108+\dpt,\y+5+\dpt);}
-\node[text=\cl] at (97.5,\y){$K_{\a},\,V_{\a}$};
-\draw[ray,\cl] (110,\y)--(118,\y);
-\draw[fill=white,\cl] (120,\y)circle(1.7mm);}
-\draw[mute,densely dotted,line width=.9pt] (120,12.8)--(120,27) (120,30.8)--(120,45);
-\draw[ray] (120,48.7)--(120,71.5);
-\node[text=navy,anchor=west,sm] at (125,47){当场算一份};
-\node[text=burn,anchor=west,sm] at (125,29){取首轮 D 的记录};
-\node[text=sea,anchor=west,sm] at (125,11){取首轮 C 的记录};
+\draw[line] (0,0)rectangle(166,61);
+\foreach \x/\n/\ell/\prev/\title/\cc/\when in {0/7/C/6/分轮重算/navy/第 7 次新算,55/4/D/3/末层共享/burn/第 4 次已存,110/3/C/2/逐层回放/sea/第 3 次已存}{
+\begin{scope}[shift={(\x,0)}]
+\node[font=\sffamily\bfseries\smallfont,text=\cc] at (27.5,56){\title};
+\node[sm] at (27.5,49.6){$H_{\prev}\to Z_{\n}$ \quad \when};
+\draw[tensor](3.2,19)rectangle++(10,10);\node at (8.2,24){$Z_{\n}$};
+\draw[ray](13.2,24)--(24,24);
+\foreach \j/\u in {24/K,38/V}{
+\draw[weight] (\j,34)rectangle++(10,10);
+\node[sm,text=navy] at (\j+5,39){$W^{\u}_{\mathrm{\ell}}$};
+\draw[ray,navy] (\j+5,34)--(\j+5,29);
+\draw[tensor,draw=\cc,fill=\cc!8] (\j,19)rectangle++(10,10);
+\foreach \c in {1,...,7}{\draw[\cc!38,thin] (\j+\c*1.25,19)--++(0,10);}
+\node[fill=white,inner sep=.4pt,text=\cc] at (\j+5,24){$\u_{\n}$};}
+\draw[draw=\cc](29,19)--(29,16)--(43,16)--(43,19);
+\draw[ray,\cc](36,16)--(36,11);
+\node[sm] at (28,6.5){$O_7=\mathrm{Attn}(Q_7,K_{\n},V_{\n})$};
+\end{scope}}
+\draw[line](55,3)--(55,58)(110,3)--(110,58);
 \figend
-\captionline{图 3}{固定第 7 次调用的接线方式示意。三行对应三个模型。各自的 $H_6$ 取决于前六次调用，数值可不同。读旧记录时跳过该行的键值投影，缓存中的键已经旋转。}
-
-\noindent\boldt{取一个头，只算第二行。}\quad 下面用三个位置的示例展示相同的值怎样读出不同结果。设第二个位置只能看前两个词，第三个位置被掩码挡住。仅列出 $V$ 的前两列。
-
+\captionline{图 3b}{竖条表示头。$Z$ 同时乘上方的两块权重。中、右两图的键值投影在首轮完成，第 7 次直接读取已旋转的键和未旋转的值。$\mathrm{Attn}$ 包含分头加权与拼接。}
+\par\noindent\boldt{同一份值，为什么能读出两个结果？}\quad 取三个位置，算第二个位置的一个头。左侧是加过掩码的分数，星号代表未来位置。$V$ 只画前两列。
 \figstart
-\draw[line] (0,0) rectangle (166,36);
-\foreach \y/\name/\v/\pv/\ov/\col in {25/首轮/$0\quad\ln3\quad-\infty$/{$(1/4,\,3/4,\,0)$}/{$(1,6)$}/navy,9/次轮/$\ln3\quad0\quad-\infty$/{$(3/4,\,1/4,\,0)$}/{$(3,2)$}/sea}{
-\node[anchor=west,text=\col] at (2,\y){\name};
-\node[boxx,minimum width=33mm,minimum height=9mm] at (33,\y){\v};
-\draw[ray] (50,\y)--node[above,sm]{softmax}(67,\y);
-\node[boxx,minimum width=32mm,minimum height=9mm] at (83.5,\y){\pv};
-\node at (104,\y){$\times$};
-\node at (134,\y){$=$};\node[boxx,draw=\col,minimum width=19mm,minimum height=9mm,text=\col] at (149,\y){\ov};}
-\node[sm,text=mute] at (119,31.5){同一份 $V$};
-\node at (119,17){$\begin{bmatrix}4&0\\0&8\\ *&*\end{bmatrix}$};
+\foreach \y/\round/\a/\b/\c/\e/\v/\w/\cl in {25/首轮/0/{\ln3}/{1/4}/{3/4}/1/6/navy,8/次轮/{\ln3}/0/{3/4}/{1/4}/3/2/sea}{
+\node[anchor=west,font=\sffamily\bfseries\smallfont,text=\cl] at (0,\y){\round};
+\foreach \x/\l in {15/\a,25/\b,35/{-\infty},69/\c,79/\e,89/0,144/\v,154/\w}{
+\draw[draw=\cl!60,fill=\cl!5] (\x,\y-4)rectangle++(10,8);
+\node[text=\cl] at (\x+5,\y){$\l$};}
+\draw[ray](45,\y)--node[above,sm]{softmax}(69,\y);
+\node at (104,\y){$\times$};\node at (138,\y){$=$};}
+\foreach \y/\v/\w in {24.5/4/0,16.5/0/8,8.5/*/*}{
+\draw[draw=ink!60,fill=paper](110,\y-4)rectangle++(20,8);
+\draw[draw=ink!60](120,\y-4)--++(0,8);
+\node at (115,\y){$\v$};\node at (125,\y){$\w$};}
+\node[sm]at(120,32){$V$};
 \figend
-\captionline{图 4}{同一层前后两轮的查询发生变化，第二行的分数也随之改变。第一次取回 $\tfrac14(4,0)+\tfrac34(0,8)=(1,6)$。下一次即使读同一份 KV，也能让第一个词占更大权重。星号项的权重为零。}
-\par 每层四个注意力矩阵、三个前馈矩阵共有 $4d^2+3df=16d^2$ 个参数。分轮归一化的四层回放模型共用一张词表，主干有四组投影矩阵、八次调用各两个增益向量，再加最终归一化。总参数为
-\[
- 32{,}000d+4(4d^2+3df)+(2\times8+1)d=33{,}169{,}920 .
-\]
-\par 设调用 $N$ 次，其中 $G$ 次生成 KV，层内线性变换的乘加数为 $BT[N(2d^2+3df)+2Gd^2]$。固定 $N=8$，$G$ 从 8 降至 4，乘加数从 $128BTd^2$ 降至 $120BTd^2$，仅省 6.25\%。此处未计入词表打分和注意力矩阵乘法。长度 512 的单序列 BF16 缓存则从 8 MiB 降至 4 MiB。
+\captionline{图 4}{同一个位置，换查询就能改变每一行值的权重。首轮取 $\tfrac14(4,0)+\tfrac34(0,8)=(1,6)$，次轮让第一个词占更大权重，取回 $(3,2)$。}
+\par 分轮归一化的回放模型含一张词表、四层投影和 17 个增益向量，总参数为 $32{,}000d+4(16d^2)+17d=33{,}169{,}920$。八次调用改为只写四组 KV，层内线性乘加数从 $128BTd^2$ 降至 $120BTd^2$，省 6.25\%。长度 512 的单序列 BF16 缓存则从 8 MiB 降至 4 MiB。
 
 \qnext{模型实现与受控比较}{任务二（a）\quad 模型与结果}
 \noindent\boldt{三种公平比较，分别固定什么？}\quad 表 1 先固定参数量看多算一轮的收益，再固定八次调用看独立权重的价值，最后固定主干和调用次数，只换第二轮的 KV 来源。最小模型扣除嵌入和输出层后仍有 1,678 万参数。
@@ -698,20 +847,43 @@ S_{\rm read}=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后�
 这给出一个检验。在反向传播时，保留 $H_4$ 路径，只把交给第二轮的 KV 当作常数。所有词的预测和损失保持原样。比较前后两次的梯度方向，就能找出哪些参数收到了这条反馈。
 
 \figstart
-\fill[paper] (0,0) rectangle (165,43);
-\foreach \x/\y/\lab/\id in {17/21/首轮 C 输出 $H_3$/orig,78/33/首轮 D 输出 $H_4$/state,78/10/首轮 D 写下 $K_4{,}V_4$/bank,146/21/第二轮/pass}{
-\node[fill=white,draw=line,rounded corners=1.5pt,inner sep=4pt] (\id) at (\x,\y){\lab};}
-\draw[->,navy,thick] ([yshift=2pt]orig.east)--(39,21.70)|-(state.west);
-\draw[->,navy,thick] (state.east)--(123,33)|-([yshift=2pt]pass.west);
-\draw[->,sea,thick] ([yshift=-2pt]orig.east)--(39,20.30)|-(bank.west);
-\draw[->,sea,thick] (bank.east)--(123,10)|-([yshift=-2pt]pass.west);
-\node[text=navy] at (49,38){D 的计算};
-\node[text=navy] at (110,38){输入状态};
-\node[text=sea] at (48,5){键值投影};
-\node[text=sea] at (111,5){每次可读};
-\node[text=mute,font=\sffamily\tinyfont] at (80,21.5){只在下路停止反传，前向完全不变};
+\draw[line] (0,0)rectangle(166,62);
+\node[stepname] at (2,57){首轮 D};
+\node[stepname] at (96,57){次轮的四次读取};
+\draw[tensor](4,32)rectangle++(10,10);\node[sm]at(9,37){$H_3$};
+\draw[ray](14,37)--(24,37);
+\node[sm,anchor=west] at (25,37){注意力与前馈};
+\draw[ray](49,37)--(58,37);
+\draw[tensor,fill=thinblue](58,32)rectangle++(10,10);\node[sm]at(63,37){$H_4$};
+\draw[ray,navy](68,37)--(96,37);
+\draw[draw=navy,line width=.8pt,-{Stealth[length=1.8mm]}] (96,47)--(68,47);
+\node[sm,text=navy] at (82,51.5){$h$ 沿末状态返回};
+\draw[weight](28,20)rectangle++(10,10);\draw[weight](41,20)rectangle++(10,10);
+\node[sm,text=navy] at (33,25){$W^K_{\rm D}$};\node[sm,text=navy] at (46,25){$W^V_{\rm D}$};
+\draw[reading] (9,32)--(9,12)--(28,12);
+\node[sm] at (18.5,15){RMS};
+\foreach \x/\id in {28/K,41/V}{
+ \draw[ray,navy] (\x+5,20)--(\x+5,17);
+ \draw[tensor,draw=sea,fill=fog] (\x,7)rectangle++(10,10);
+ \foreach \j in {1,...,7}{\draw[sea!40,line width=.3pt] (\x+\j*1.25,7)--++(0,10);}
+ \node[sm,fill=white,text=sea,inner sep=.4pt] at (\x+5,12){$\id_4$};}
+\draw[reading] (51,12)--(54.5,12)--(54.5,31)--(46,31)--(46,34.2);
+\node[sm,anchor=west,text=sea] at (56,25){D 本次也读};
+\draw[draw=sea,line width=.82pt](51,12)--(155,12);
+\foreach \x/\j/\letter in {96/5/A,114/6/B,132/7/C,150/8/D}{
+  \draw[tensor] (\x,32)rectangle++(10,10);
+  \node[sm] at (\x+5,37){$H_\j$};
+  \node[sm] at (\x+5,46){\letter};
+  \draw[reading](\x+5,12)--(\x+5,32);
+  \node[sm,fill=white] at (\x+5,24){$Q_\j$};
+  \fill[sea] (\x+5,12) circle(.57mm);
+  \ifnum\j<8\draw[ray](\x+10,37)--(\x+18,37);\fi}
+\draw[bypass] (155,5)--(52,5);
+\node[text=burn,fill=white,sm] at (102,5){$k$ 从四次读取汇回同一对 $K_4,V_4$};
+\draw[burn,line width=1pt](74,2.5)--(74,8.3);
+\node[text=burn,sm,anchor=east] at (73,8){切断 $k$};
 \figend
-\captionline{图 11}{以统一读 D 为例。前向沿箭头传递，误差反向返回。回放时则由各层向第二轮对应层提供 KV。}
+\captionline{图 11}{统一读 D 时，上路逐层传递隐藏状态，下路直接读取首轮的键值。实验只截断次轮经下路返回的梯度。第 4 次自己使用 $K_4,V_4$ 的计算和梯度都保留。}
 \par 以最后一个物理层 D 为例。它从 C 的输出 $H_3$ 产生键和值。它自己的查询、输出投影和前馈网络都没有参与产生这份记录。由此可以提前判断，切断缓存反馈会改变 D 的键值投影梯度，却不会直接改变 D 的这三个分支。在回放中，第 7 次读首轮 C 的 KV，第 8 次读首轮 D 的 KV。首轮 C 的输出参与了 D 的写入，因此连 C 的输出投影也能收到沿 D 的缓存返回的梯度。
 
 \captionline{表 7}{只去掉缓存反传后，首轮各参数组的梯度方向转过的角度。种子 9，5,000 步，64 篇平均损失，单位为度。}
@@ -817,26 +989,45 @@ D & 4、8 & 0.020024 & 0.047468 & 1.62 & 0.458\\
 \chapterline{四\quad 固定预算，交换短窗与独立投影的层位}
 YOCO 和 CLA 将写入与读取分开，逐层回放保留了每层自己的记录。我们在回放上再做两个选择。短窗限制每层能查到多远，独立的输出投影 $W^O$ 则允许两轮把查到的内容以不同方式写回隐藏状态。图 14 展开同时改动两处的模型 WS。
 \figstart
-\fill[paper] (0,0) rectangle (166,90);
-\foreach \y/\n/\name in {67/1/首轮,19/2/次轮}{
-\node[font=\sffamily\bfseries\smallfont,text=ink] at (8,\y){\name};
-\foreach \x/\l/\i/\col/\r in {30/A/1/sea/64,69/B/2/sea/64,108/C/3/navy/512,147/D/4/navy/512}{
-\pgfmathtruncatemacro{\seq}{\i+4*(\n-1)}
-\draw[draw=\col,fill=white,line width=.6pt] (\x-15,\y-12) rectangle (\x+15,\y+12);
-\node[text=\col,font=\sffamily\bfseries\smallfont] at (\x,\y+8.3){\l\quad 第 \seq\ 次};
-\node[parx,minimum width=24mm,minimum height=5mm] at (\x,\y+1.7){$W^O_{\mathrm{\l}\ifnum\i<3 ,\n\fi}$\ \ifnum\i<3 分轮\else 共享\fi};
-\node[text=\col,sm] at (\x,\y-4.6){\ifnum\n=1 留存\else 读取\fi\ \r\ 个位置};
-\draw[draw=line,fill=paper] (\x-12,\y-10) rectangle (\x+12,\y-7.5);
-\fill[\col] ({\x+12-24*\r/512},\y-10) rectangle (\x+12,\y-7.5);}
-\foreach \x in {45,84,123}{\draw[ray](\x,\y)--(\x+9,\y);}}
-\draw[res](162,67)--(164.5,67)--(164.5,85)--(12.8,85)--(12.8,19)--(15,19);
-\node[fill=paper,sm,text=burn] at (84,85){首轮末状态 $H_4$ 传给次轮 A};
-\foreach \x/\l/\col/\rng in {30/A/sea/448\,\text{至}\,511,69/B/sea/448\,\text{至}\,511,108/C/navy/0\,\text{至}\,511,147/D/navy/0\,\text{至}\,511}{
-\draw[mem,\col] (\x,55)--(\x,31);
-\node[boxx,draw=\col,align=center,sm,text=\col,minimum width=23mm,minimum height=13mm] at (\x,43){$\mathrm{KV}_{\l}$\\$\rng$};}
-\node[sm,anchor=west,text=mute] at (14,3){短条为可保留的历史比例。四条纵线只传递键和值，查询由各次调用现场生成。};
+\draw[line] (0,0) rectangle (166,104);
+\draw[bypass](162,75)--(164,75)--(164,100)--(11,100)--(11,10)--(15,10);
+\node[sm,text=burn,fill=white] at (86,100){首轮末状态 $H_4$ 传给次轮 A};
+\node[sm,text=burn,rotate=90] at (6,53){隐藏状态沿两轮连续传递};
+\foreach \x/\l/\i/\cc in {30/A/1/sea,68/B/2/sea,106/C/3/navy,144/D/4/navy}{
+ \pgfmathtruncatemacro{\ii}{\i+4}
+ \ifnum\i<4\draw[line,line width=.4pt] (\x+19,29)--(\x+19,66);\fi
+ \foreach \y/\r/\j in {75/1/\i,10/2/\ii}{
+  \node[font=\sffamily\bfseries\smallfont,text=\cc,anchor=west] at (\x-15,\y+15){\l\ (\j)};
+  \node[sm,anchor=west,text=mute] at (\x-15,\y+9){\ifnum\i<3 分轮\else 共享\fi};
+  \draw[weight,draw=\cc,fill=\cc!7] (\x+1,\y+5)rectangle++(12,12);
+  \node[text=\cc,sm] at (\x+7,\y+11){$W^O_{\mathrm{\l}\ifnum\i<3 ,\r\fi}$};
+  \draw[ray,\cc] (\x+7,\y+5)--++(0,-4);
+  \draw[ray] (\x-15,\y)--(\x-11,\y);
+  \node[sm] at (\x-8,\y){$Q_{\j}$};
+  \draw[ray] (\x-5,\y)--(\x+1,\y);
+  \draw[draw=ink,fill=\cc!25] (\x+1,\y-.75)rectangle++(12,1.5);
+  \foreach \c in {1,...,7}{\draw[\cc!68,thin](\x+1+1.5*\c,\y-.75)--++(0,1.5);}
+  \node[sm]at(\x+7,\y-3.8){$J_{\j}$};
+  \ifnum\i<4\draw[ray] (\x+13,\y)--(\x+23,\y);
+  \else\draw[ray] (\x+13,\y)--(\x+18,\y);\fi}
+ % 每个矩形宽 d，纵向恰为 T 或 T/8。两轮共用同一份历史。
+ \node[sm,text=\cc] at (\x,63){\ifnum\i<3 位置 448 至 511\else 位置 0 至 511\fi};
+ \foreach \dx/\kind in {-13/K,1/V}{
+   \pgfmathsetmacro{\Ht}{\i<3?1.5:12}
+   \draw[draw=sheet,thin] (\x+\dx,44)rectangle++(12,12);
+   \draw[draw=\cc,fill=\cc!20,line width=.55pt] (\x+\dx,44) rectangle ++(12,\Ht);
+   \foreach \c in {1,...,7}{\draw[\cc!72,line width=.3pt] (\x+\dx+1.5*\c,44)--++(0,\Ht);}
+   \node[text=\cc,sm] at (\x+\dx+6,58.9){$\kind_{\i}$};}
+ \draw[reading,\cc] (\x-14.7,75)--(\x-14.7,67)--(\x+15.3,67)--(\x+15.3,45)--(\x+13.2,45);
+ \node[sm,text=\cc,fill=white] at (\x,67.7){首轮写入};
+ \draw[draw=\cc,thin] (\x-7,44)--(\x-7,41.5)--(\x+7,41.5)--(\x+7,44);
+ \draw[reading,\cc] (\x,41.5)--(\x,32)--(\x-3,32)--(\x-3,10.2);
+ \fill[\cc] (\x-3,10)circle(.50mm);
+ \node[sm,text=\cc,fill=white] at (\x,37){\ifnum\i<3 $64\times512$\else $512\times512$\fi};
+ \node[sm,text=\cc,fill=white] at (\x-3,29.6){回放};
+}
 \figend
-\captionline{图 14}{WS 在位置 511 的解码状态。AB 各留最近 64 个位置，CD 各留全部 512 个。两轮的 $W^O_{\mathrm{A},1}$ 与 $W^O_{\mathrm{A},2}$ 初值相同，之后独立更新。C 两次均用 $W^O_{\mathrm C}$。所有层的查询和前馈权重仍跨轮共享。}
+\captionline{图 14}{位置 511 解码，括号内为调用序号。中间的 K、V 按列分头，着色行按比例表示缓存。AB 仅留底部 $1/8$，CD 留满。虚框同下标即共用权重。新查询读出 $O_i$，乘上方投影得到横条 $J_i$（行高放大）。省略的归一化、残差与前馈见图 2。}
 \captionline{表 9}{六组模型及终评。短窗、分轮两列分别指短窗层与分轮投影层。CE、PPL 均先逐种子计算再取平均。}
 \begin{btable}{lccrrrr}
 组别 & 短窗 & 分轮 & 参数量 & KV（MiB） & 终评 CE & 终评 PPL\\\midrule
