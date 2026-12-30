@@ -1,6 +1,6 @@
 # 共享参数怎样限制两轮的调整
 
-[报告](../q9.pdf)第 7–9 页只改变注意力的输出投影 W_O。模型的最终交叉熵记为 L，S（报告中记作 S_read）为只遮后四次的交叉熵减去只遮前四次的交叉熵。S 增大表示直接读取的相对依赖向后移。起点为负时，向后移可以使两段的差距缩小。
+[报告](../q9.pdf)第 9–11 页只改变注意力的输出投影 W_O。模型的最终交叉熵记为 L，S（报告中记作 S_read）为只遮后四次的交叉熵减去只遮前四次的交叉熵。S 增大表示直接读取的相对依赖向后移。起点为负时，向后移可以使两段的差距缩小。
 
 ## 用仓库中的记录复算
 
@@ -12,12 +12,12 @@ python report/sharing/analyze.py --out results/sharing
 
 | 输出 | 读法 |
 |---|---|
-| history.csv | 图 4、表 4。固定 8 篇故事，5 个训练时点。星号代表先把 A 到 D 的矩阵拼起来，再计算梯度统计。 |
-| end64.csv、ordering.csv | 表 3、图 5。先计算 64 篇的平均损失梯度，另统计 32 个双故事批次中的排序。 |
-| steps.csv | 图 6、表 5。每批从同一起点分别调整或同步调整。先平均变化量再求比值，slope_ratio 为一阶预测。 |
+| history.csv | 图 7、表 4。固定 8 篇故事，5 个训练时点。星号代表先把 A 到 D 的矩阵拼起来，再计算梯度统计。 |
+| end64.csv、ordering.csv | 表 3、图 8。先计算 64 篇的平均损失梯度，另统计 32 个双故事批次中的排序。 |
+| steps.csv | 图 9、表 5。每批从同一起点分别调整或同步调整。先平均变化量再求比值，slope_ratio 为一阶预测。 |
 | ce_follow.csv、ce_paired.csv | 仅沿正常损失下降的方向改动后，重新计算 S。配对差为同步减分别，比较的是 S 的有符号变化。 |
 
-正式训练取种子 9 的 [fixed8.csv](../../experiments/kv_reuse_5000/seed9/fixed8.csv)、[gradients.csv](../../experiments/kv_reuse_5000/seed9/gradients.csv) 和[终步分解](../../experiments/kv_reuse_5000/probes/representations/)。固定 8 篇是 64 篇的子集。图 4 的 loop_norm 为两轮各自保留 RMSNorm 增益的重算模型，表 3 的 loop 两轮共用增益。表 4 同时列出两者。余弦由两次调用对同一个损失的原始梯度计算。
+正式训练取种子 9 的 [fixed8.csv](../../experiments/kv_reuse_5000/seed9/fixed8.csv)、[gradients.csv](../../experiments/kv_reuse_5000/seed9/gradients.csv) 和[终步分解](../../experiments/kv_reuse_5000/probes/representations/)。固定 8 篇是 64 篇的子集。图 7 的 loop_norm 为两轮各自保留 RMSNorm 增益的重算模型，表 3 的 loop 两轮共用增益。表 4 同时列出两者。余弦由两次调用对同一个损失的原始梯度计算。
 
 ## 同一步长怎样定义
 

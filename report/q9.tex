@@ -24,7 +24,7 @@
 \tocline{研究问题}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\sffamily\smallfont\color{sea}\textbf{DLOPT \quad / \quad 09}\qquad\color{mute}深度学习中的最优化方法}
-\fancyhead[R]{\sffamily\smallfont\color{mute}\rtitle}
+\fancyhead[R]{\sffamily\smallfont\color{mute}\rtitle\qquad\hyperlink{page.1}{\textbf{目录}}}
 \fancyfoot[L]{\sffamily\tinyfont\color{mute}循环 Transformer 的两轮分工与分层设计\quad / \quad 任务一至三}
 \fancyfoot[R]{\sffamily\bfseries\smallfont\color{sea}\ifnum\value{page}<10 0\fi\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .55pt\hfill}}
@@ -67,11 +67,11 @@
 \newenvironment{btable}[1]{\par\noindent\begingroup\tablefont\renewcommand{\arraystretch}{1.4}\setlength{\tabcolsep}{3pt}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule}{\bottomrule\end{tabular*}\par\endgroup}
 
 
-% 宽页只用于单层总图。同一层视图中，行数定高度，列数定宽度。
+% 宽页用于单层总图和方法总表。同一层视图中，行数定高度，列数定宽度。
 \makeatletter
 \newcommand{\widesheet}{\clearpage
   \paperwidth=297mm\paperheight=210mm
-  \newgeometry{left=15mm,right=15mm,top=20mm,bottom=17.5mm,headheight=22pt,headsep=3mm,footskip=10mm}
+  \newgeometry{left=15mm,right=15mm,top=20mm,bottom=17.5mm,headheight=25pt,headsep=3mm,footskip=10mm}
   \paperwidth=297mm\paperheight=210mm
   \textwidth=267mm\textheight=172.5mm
   \hsize=\textwidth\linewidth=\textwidth\columnwidth=\textwidth
@@ -113,11 +113,14 @@
 \newcommand{\rack}[4]{%
  \foreach \j in {7,...,0}{\draw[draw=#4,fill=white,line width=.43pt]
  (#1+.6*\j,#2+.60*\j) rectangle ++(#3,24);}}
+\newcommand{\switch}[1]{\hyperlink{page.5}{{\setlength{\fboxsep}{1.45pt}\colorbox{sea}{\makebox[3.2mm]{\color{white}\sffamily\bfseries #1}}}}}
+\newcommand{\backno}[1]{\hyperlink{page.4}{{\setlength{\fboxsep}{1.35pt}\colorbox{fog}{\makebox[3.2mm]{\color{sea}\sffamily\bfseries #1}}}}}
+\hypersetup{pdfview=Fit,pdfstartview=Fit,bookmarksopen=true}
 \raggedbottom
 \begin{document}\bodyfont\color{ink}
 \setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
 \setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
-\qstart{研究问题与摘要}{任务一\quad 文献与原理}
+\qstart{摘要与目录}{研究问题与全文主线}
 \noindent{\brand\smallfont\color{sea}第 9 题 \quad / \quad Looped Transformers and YOCO\hfill TinyStories 实验研究}\par
 \vspace{7pt}
 \noindent{\brand\fontsize{21pt}{30pt}\selectfont 循环 Transformer 的两轮分工与分层设计\par}
@@ -128,16 +131,52 @@
 \par \boldt{共享权重限制两轮各自调整的幅度，复用 KV 则改变了信息与误差的路径。}两轮梯度在训练早期就已分化。在相同起点和总步长下，早期重算模型同步调整输出投影，只保留分别调整时 74.2\% 的实际降损。逐层回放让第二轮用新查询再读首轮记录，误差也由此返回首轮。种子 9 的 256 篇故事上，阻断第二轮直接回看前文，回放相对重算的交叉熵优势从 0.02360 降至 0.00021 nat/目标。
 \par 据此，我们用六组模型、三个种子检验两项选层预测。\boldt{遮挡代价准确预示了完整历史应留给每轮的后两层。}仅把前两层改为 64 词元短窗，缓存减少 43.75\%，困惑度降低 1.81\%。再让前两层独立调整输出投影，总降幅达 2.70\%。但把同样多的独立投影移至后两层，终评胜负随种子变化。梯度差异最大的层，单步最受共享限制，重训后却未稳定领先。
 
-\chapterline{一\quad 重复计算为什么还要考虑记忆的来源}
+\vspace{3pt}
+\chapterline{目录\quad 从两轮怎样分工，到四层怎样配置}
+\noindent{\sffamily\smallfont\color{mute}点击问题或页码跳转。各页右上角可返回目录。图 2 与方法总表的同号标记可互相跳转。}\par
+\begingroup
+\setlength{\parskip}{0pt}
+\newcommand{\entry}[4]{\noindent\rule[-6.7pt]{0pt}{27pt}\hyperlink{page.#1}{\makebox[19mm][l]{\brand\color{sea}#2}\makebox[130mm][l]{\color{ink}#3}\makebox[15mm][r]{\sffamily\color{sea}#4}}\par\nointerlineskip{\color{line}\hrule height .38pt}}
+{\color{sea}\hrule height .85pt}
+\entry{2}{1}{循环复用的是参数，留下的历史记录能否也复用？}{02--03}
+\entry{4}{2(a)}{我们训练了哪些模型？参数、计算和缓存分别省了多少？}{04--07}
+\entry{8}{2(b).1}{两轮的梯度逐渐分化，共用参数限制了哪些调整？}{08--11}
+\entry{12}{2(b).2}{首轮写、次轮读，信息和预测误差各走哪条路？}{12--15}
+\entry{16}{3.1}{哪几层更依赖远处的词？哪几层更需要单独调整？}{16}
+\entry{17}{3.2}{同样的预算，交换短窗和独立投影的位置，预测会变好吗？}{17--18}
+\entry{19}{3.3}{为什么遮挡能选对短窗位置，梯度却没选出稳定的赢家？}{19--20}
+\entry{21}{结论}{哪些判断经得起从头训练？}{21}
+\entry{22}{附录}{复现口径、参考文献与成员分工}{22}
+\endgroup
+\vspace{8pt}
+\noindent{\smallfont\color{mute}\textbf{图表速查}\quad
+\hyperlink{page.4}{单层矩阵图 04}\quad /\quad
+\hyperlink{page.5}{全部正式方法 05}\quad /\quad
+\hyperlink{page.8}{遮挡实验 08}\quad /\quad
+\hyperlink{page.17}{分层设计 17}\quad /\quad
+\hyperlink{page.18}{同种子比较 18}\par}
+\noindent{\smallfont\color{mute}\textbf{实验范围}\quad 40 次正式训练见第 5 页。另做标准八层、循环重算、末层共享各一次 1,000 步预实验。第 11、13 页用后两份早期权重作干预。这三次训练独立于正式实验。\par}
+
+\qnext{1 文献中的深度与历史记录}{任务一\quad 文献与原理}
+\chapterline{1\quad 重复计算为什么还要考虑记忆的来源}
 把同一组网络层运行两轮，参数只需保存一份，计算却要做两遍。计算的中间结果又该怎么办？在注意力机制中，模型为每个词元生成键（K）和值（V）。后面的词用查询（Q）与键匹配，决定从哪些位置取回多少内容。逐词生成时，把已经算好的键和值存起来，可以省去反复处理旧词的开销。但若每轮分别保存 KV，循环两次也就要留两套缓存。
 \par 那么，什么情况下多算一轮值得？\textit{How to Loop Your Transformer} \refs{5} 给出了一个看似矛盾的结果。固定参数量时，重复整个网络往往更好。固定训练计算量时，保留首尾几层各自的参数，只重复中间部分更划算。前一个设定允许模型花更多计算换取深度，后一个设定还得考虑把算力留给哪些层。SMELT \refs{4} 在稀疏专家模型中让中间一半层执行两轮，同时调整层宽、专家数和注意力配置，尽量对齐计算量、非嵌入参数和缓存。保留首尾层给输入编码和最终预测留下各自调整的空间，而全栈循环让更多权重得到重复使用。循环位置与轮数的选择取决于哪种资源更紧。
 \par 如果一个词元已经算完，是否还值得保存它的中间结果？Mixture-of-Recursions \refs{3} 提供了一个有启发性的例子。假设长为 $T$ 的序列只有 $k$ 个词元值得再算一轮。若只为它们保留本轮的键值，最多有 $k^2$ 对查询与键。若后续轮读取全体首轮记录，最多有 $kT$ 对。后者少写了新记录，却使已停止计算的词仍可被查询。于是，\boldt{一个词是否继续计算，和它是否还能被后文找到，可以分开决定。}
 \par 我们由此选择了一个更容易辨认机制的设定。在第一组循环对照中，所有词元都计算两轮，每一轮都能看到完整的因果前文。这样就能固定计算深度和可见范围，只改变第二轮读取的记录来自哪里。
-
-\qnext{两种共享与三种读取路径}{任务一\quad 文献与原理}
 沿着这个思路，还可以把键值的\textbf{写入}与\textbf{读取}分开。CLA \refs{2} 让一组相邻层的第一层写入 KV，其余层仍各自计算查询。YOCO \refs{1} 进一步让前段先处理上下文，再由前段输出产生一份全局 KV，后段多层从中检索。两种方法都允许不同层对同一段记忆提出不同的问题。
 \par 循环网络还有一个自然选择。既然第二轮会再次经过同一层，何不直接读这层上一次留下的记录？KV Replay \refs{6} 按轮次分组，各组第一轮写入，随后各轮按物理层回放。该文表 2 的六轮模型在评测时都每三轮刷新一次 KV。只在评测时切换到这一规则，WikiText 困惑度为 180.065，训练时就使用这一规则则为 31.095。这组结果提醒我们，训练期间适应了一种读法，与临时改变读法，回答的是不同的问题。
-\par 为了在同一架构下比较这些读法，我们把调用次序、参数归属和记忆来源分开。令 $p(i)$ 表示第 $i$ 次调用采用的物理层，$s(i)$ 表示它读取哪一次写入的 KV。$z_{i,t}$ 是位置 $t$ 进入该层并归一化后的向量，$d_h$ 是每个头的宽度。以一个头为例，
+\sub{文献中的选择怎样变成可比较的实验}
+\begin{btable}{P{48mm}P{110mm}}
+文献提出的选择 & 我们固定什么、改变什么\\\midrule
+重复哪些层 \refs{4,5} & 先用独立四层与四层循环比较多算一轮的收益，再与独立八层对照，考察同样深度下共用权重的代价。\\
+哪些词还能被查到 \refs{3} & 所有词都走完八次。只在选定层限制每个查询能直接回看的距离。\\
+哪些层写入、谁来读取 \refs{1,2,6} & 保持四层两轮，改变第二轮读到的 KV。分别检验新写、统读首轮末层、逐层回放。\\
+\end{btable}
+\callout{读图时分清三件事}{A 至 D 是四组可学习参数。1 至 8 是它们在一次前向中的执行次序。$W^K,W^V$ 是把输入变成键和值的矩阵，$K,V$ 是这次乘法留下的结果。共用矩阵时仍可重算结果，读旧结果时本次连乘法也省了。}
+
+\qnext{三种读取路径与 KV 缓存}{任务一\quad 两种共享}
+\chapterline{同一个层再算一次，读的还是同一份记录吗？}
+为了在同一架构下比较这些读法，我们把调用次序、参数归属和记忆来源分开。令 $p(i)$ 表示第 $i$ 次调用采用的物理层，$s(i)$ 表示它读取哪一次写入的 KV。$z_{i,t}$ 是位置 $t$ 进入该层并归一化后的向量，$d_h$ 是每个头的宽度。以一个头为例，
 \[
  q_{i,t}=\mathrm{RoPE}_t(z_{i,t}W^Q_{p(i)}),\qquad
  o_{i,t}=\operatorname{softmax}\!\left(\frac{q_{i,t}K_{s(i),\le t}^{\mathsf T}}{\sqrt{d_h}}\right)V_{s(i),\le t}.
@@ -166,17 +205,25 @@
 \par 我们的末层共享借鉴 YOCO 后段统一读取的思路。第 4 次用 C 的输出生成 KV，第二轮四层都读这一份。首轮仍有四层完整注意力，逐词生成时四组历史都要留着。
 \par 一般地，$P$ 个物理层中有 $m$ 层运行 $R$ 轮，调用数为 $P+(R-1)m$。全量重算每次都写，回放时若每 $s$ 轮刷新，缓存组数为 $G=P-m+m\lceil R/s\rceil$。批量 $B$、长度 $T$、总键值头宽 $d$、每元素 $b$ 字节时，缓存占 $2BTdGb$ 字节。例如四层循环两轮，若 $s=2$，同一时刻需要保存的记录就从八组减到四组。每个查询仍要遍历可见历史。重复段的完整注意力计算量依然按 $RmT^2d$ 的量级增长。即使只保留首轮记录，也要为每轮的查询和加权求和付出计算。
 \par 固定层宽和序列长度，增加轮数可以保持主干矩阵数不变，却会按轮数增加重复段的计算。反过来，固定计算预算，多算一轮就要让出部分宽度或减少训练词元。上下文越长，省下的缓存字节越多，完整注意力的二次成本也越突出。这给出了在不同层限制可见范围的动机。
+\sub{把一张图读成三种计算}
+\begin{btable}{lll}
+看第 7 次调用 & 本次查询从哪里来 & 本次使用的键和值从哪里来\\\midrule
+重算 & C 用当前输入生成 & C 用当前输入新写第 7 组\\
+末层共享 & C 用当前输入生成 & D 首轮从第 3 次输出写下的第 4 组\\
+逐层回放 & C 用当前输入生成 & C 首轮从第 2 次输出写下的第 3 组\\
+\end{btable}
+\bnote{这里的“当前输入”指第 6 次输出经归一化得到的向量。不同模型的数值会不同。}
 
 \widesheet
 \qstart{一层 Transformer 的矩阵运算全图}{任务二（a）\quad 模型与计算}
-\chapterline{二\quad 把参数量、计算深度和缓存分开比较}
-\noindent 我们用 PyTorch 从零实现仅解码器模型 \refs{8}。图 2 展开一次生成新 KV 的调用。取序列长度 $T=512$，主干宽度 $d=512$。从 $X$ 沿主线向右，跟踪一个词元如何汇入前文、通过门控，再进入下一层。
+\chapterline{2(a)\quad 一次调用怎么算？五处选择区分不同模型}
+\noindent 我们用 PyTorch 从零实现仅解码器模型 \refs{8}。图 2 展开一次生成新 KV 的调用。取序列长度 $T=512$，主干宽度 $d=512$。青色编号对应第 5 页方法总表。
 \par\noindent\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[x=1mm,y=1mm,every node/.style={font=\sffamily\smallfont,inner sep=1.1pt,text=ink}]
 \path[use as bounding box] (-1,-1) rectangle (321,154);
 \draw[line,line width=.6pt] (0,0) rectangle (320,153);
 % 一张主图，虚框的宽与输出宽对齐。残差分别跨过注意力与前馈。
-\node[mi,anchor=west] at (4,146){单层计算 \quad $i=1,\ldots,N$};
+\node[mi,anchor=west] at (4,146){\switch{1} 层序与参数 \quad 第 $i$ 次调用};
 \draw[tensor] (5,134) rectangle ++(7,5);\node[ms,anchor=west] at (14,136.5){激活值};
 \draw[weight] (38,134) rectangle ++(7,5);\node[ms,anchor=west] at (47,136.5){可学习矩阵};
 \draw[track] (77,136.5)--(86,136.5);\node[ms,anchor=west] at (88,136.5){运算};
@@ -185,9 +232,11 @@
 \node[ms,fill=white,text=burn] at (64,123){直接保留 $X=H_{i-1}$};
 \draw[bypass] (132,84)--(132,145)--(302,145)--(302,81);
 \node[ms,fill=white,text=burn] at (214,145){直接保留 $U$，绕过整个门控前馈网络};
-\node[mi,anchor=west] at (16,113){多头因果注意力};
+\node[mi,anchor=west] at (16,113){\switch{2} 归一化};
+\node[mi] at (64,115){\switch{3} KV 来源};
+\node[mi] at (109,115){\switch{5} 输出投影};
 \node[mi,anchor=west] at (140,136){SwiGLU 门控前馈};
-\node[md,anchor=west] at (140,128){两条支路都从同一份 $Y$ 出发，宽度都扩至 $4d$。};
+\node[md,anchor=west] at (140,128){黑点左边进来一份 $Y$。上、下两条箭头各取完整的 $Y$，分别乘虚框里的矩阵。};
 % X 与 Z 同为 T x d，叠片示意批量。
 \foreach \j in {2,1}{\draw[tensor,line width=.45pt] (4-.95*\j,72+.95*\j) rectangle ++(12,12);}
 \dmat{4}{72}{X}{white}
@@ -204,14 +253,15 @@
   \sliceheads{\xx}{72}{\letter}
   \draw[track,navy] (\xx+6,90)--(\xx+6,84);
   \node[ms,text=navy] at (\xx+6,106){$d\times d$};}
-\node[ms] at (69,113){$Z\,[W^Q\mid W^K\mid W^V]$};
+
+\node[md,align=left,anchor=west] at (58,146){$Z$ 乘三块权重。复用时只算 $Q$，读旧 $K,V$。};
 \sliceheads{89}{72}{O}
 \dweight{105}{90}{12}{W^O}
 \node[ms,text=navy] at (111,106){$d\times d$};
 \draw[track,navy] (111,90)--(111,84);
 \draw[track] (101,78)--(105,78);
 \dmat{105}{72}{J}{thinblue}
-\node[ms] at (103,113){$J=O W^O$};
+\node[ms] at (103,65){$J=O W^O$};
 \node[plus] (ad) at (121,78){$+$};
 \draw[ink,line width=.8pt] (117,78)--(ad) (ad)--(126,78);
 \dmat{126}{72}{U}{pale}
@@ -227,16 +277,17 @@
 }
 \draw[track,navy] (194,105)--(194,99);
 \draw[track,navy] (194,66)--(194,60);
-\draw[track,rounded corners=.85mm] (160,78)--(165,78)|-(170,93);
-\draw[track,rounded corners=.85mm] (160,78)--(165,78)|-(170,54);
-\fill[ink] (165,78)circle(.55mm);
+\draw[ink,line width=.8pt] (160,78)--(163,78);
+\draw[track,sea] (163,78) .. controls (166,79) and (164,93) .. (170,93);
+\draw[track,navy] (163,78) .. controls (166,76) and (164,54) .. (170,54);
+\fill[ink] (163,78)circle(.73mm);
 \wideact{170}{87}{G=\mathrm{SiLU}(Y W^g)}
 \wideact{170}{48}{L=Y W^u}
-\node[ms,text=sea] at (194,121.5){门支路};
-\node[ms,text=sea] at (194,82.5){内容支路};
+\node[ms,text=sea] at (194,121.5){上路算门值，调节每一列};
+\node[ms,text=navy] at (194,82.5){下路算内容，送到右侧相乘};
 \node[op,draw=sea,minimum size=6mm] (had) at (226,78){$\odot$};
-\draw[track,rounded corners=.75mm] (218,93)-|(had.north);
-\draw[track,rounded corners=.75mm] (218,54)-|(had.south);
+\draw[track,sea,rounded corners=.75mm] (218,93)-|(had.north);
+\draw[track,navy,rounded corners=.75mm] (218,54)-|(had.south);
 \draw[track] (had)--(234,78);
 \wideact{234}{72}{G\odot L}
 \draw[<->,sea,thin] (234,67)--node[fill=white,ms,text=sea]{$4d=2{,}048$ 列}(282,67);
@@ -251,10 +302,11 @@
 \draw[ink,line width=.8pt] (298,78)--(af) (af)--(306,78);
 \dmat{306}{72}{H_i}{pale}
 \node[ms] at (312,68){$T\times d$};
+\node[ms,anchor=west,text=sea] at (231,120){$\mathrm{SiLU}(x)=x/(1+e^{-x})$};
 \node[ms] at (258,111){$D=(G\odot L) W^d$};
 \node[ms] at (258,102){$H_i=U+D$};
-\node[md] at (258,93){逐行处理，行数不变};
-\node[md,align=left,anchor=west] at (235,52){同一行的第 $j$ 个门值只乘第 $j$ 个内容。\\乘完仍有 2,048 列，右乘 $W^d$ 才回到 512 列。};
+\node[md] at (258,93){$\odot$ 逐项相乘，不求和};
+\node[md,align=left,anchor=west] at (234,53){只看一个词的两列。若门值为 $(0.2,0)$，内容为 $(5,7)$，\\乘后得到 $(1,0)$。第一列缩小，第二列归零。\\全部 $2{,}048$ 列都这样处理，再由 $W^d$ 合回 $512$ 列。};
 % 放大一个注意力头。彩色切片从 Q、K 下接到 S，并与 V 同头配对。
 \draw[reading] (46.25,72)--(46.25,64)--(14,47)--(14,42.3);
 \draw[reading] (59.25,72)--(59.25,64)--(26,47)--(26,42.3);
@@ -292,8 +344,8 @@
 \node[ms,align=center] at (111,8){$P_h V_h$\\$T\times64$};
 \draw[reading] (109.5,38.3)--(109.5,51)--(91.25,57)--(91.25,72);
 \node[ms,anchor=west,text=sea] at (107,56){拼接 8 头};
-\node[md,anchor=west] at (3,61){局部放大 $2\times$};
-\node[md,anchor=west] at (47,49){斜线挡住未来位置};
+\node[mi,anchor=west] at (2,59){\switch{4} 可见范围};
+\node[md,anchor=west] at (43,48){$M$ 挡住未来和窗外位置};
 \draw[line] (137,5)--(137,43);
 % 左下实物形状，右下从面积得到参数及计算量。
 \node[mi,anchor=west] at (144,37){按面积数参数};
@@ -306,9 +358,231 @@
 \node[ms,anchor=west] at (225,18){两次注意力乘法，按完整方阵 \quad $2BT^2d$};
 \node[ms,anchor=west] at (225,9){读旧 KV 可跳过 $W^K,W^V$ \quad 省 $2BTd^2$};
 \end{tikzpicture}}\par
-\captionline{图 2}{实框沿行排词元，虚框是右乘矩阵。$Z=\mathrm{RMSNorm}(X)$，$Y=\mathrm{RMSNorm}(U)$。每张 $Q,K,V$ 的 8 个竖条各有 64 列。下方叠片按头展开，只有 $Q_h,K_h$ 做旋转。斜线表示在 softmax 前加 $-\infty$，色深示意权重，非实测值。两处 RMS 均按行计算 $x\odot\gamma/\sqrt{\|x\|_2^2/d+10^{-6}}$，增益 $\gamma$ 单独学习。一次乘加含一次乘法和一次加法。}
+\captionline{图 2}{实框每行一个词元，虚框是参数。$W^u$ 属于下路，指向 $L$ 的竖箭头表示乘权重。$Z=\mathrm{RMSNorm}(X)$，$Y=\mathrm{RMSNorm}(U)$。每张 $Q,K,V$ 的 8 个竖条各有 64 列。下方放大两倍，按头叠放，仅 $Q_h,K_h$ 做旋转。斜线表示在 softmax 前加 $-\infty$，色深示意权重，非实测值。两处 RMS 均按行计算 $x\odot\gamma/\sqrt{\|x\|_2^2/d+10^{-6}}$，增益 $\gamma$ 单独学习。一次乘加含一次乘法和一次加法。}
 \noindent{\smallfont\color{mute}\textbf{推理存储}\quad $B=1$ 时，一个 $T\times d$ 的 BF16 激活占 0.5 MiB。八头的注意力权重若完整展开，占 $8T^2\times2$ 字节，即 4 MiB。逐词生成需要留存的是各组 $K,V$，每组两张 $T\times d$，合计 1 MiB。\\
 \textbf{训练存储}\quad 设独立参数有 $n$ 个。以 FP32 保存权重、梯度和 AdamW 的一、二阶矩，四项合计约 $16n$ 字节，另计激活和临时量。同一矩阵调用两轮，梯度相加，四项仍各留一份。\par}
+\normalpage
+
+\widesheet
+\qstart{方法总表｜16 组正式训练}{任务二（a）\quad 方法总表}
+\chapterline{方法总表\quad 将图 2 的五处选择逐项对照}
+\noindent{\sffamily\tablefont 点击表头编号返回图 2。第 5 至 8 次分别读哪次写的 KV，见标记 3。每格代表一次调用。\quad \textcolor{sea}{\rule{3mm}{2.1mm}} 完整因果历史\quad \textcolor{burn}{\rule{3mm}{2.1mm}} 仅最近 64 个词元（含当前）。\quad\textcolor{line}{\rule{3mm}{2.1mm}} 无调用。}\par
+\figstart
+\path[use as bounding box](0,0) rectangle (266,132.4);
+\fill[ink](0,122.7) rectangle (266,132.4);
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (24,127.550){方法与代码标识};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (59,127.550){\backno{1} 层序与参数};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (82,127.550){\backno{2} 归一化};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (110,127.550){\backno{3} 次轮 KV 来源};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (144,127.550){\backno{4} 可见范围};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (173,127.550){\backno{5} 输出投影};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (197,127.550){参数量};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (218,127.550){KV / MiB};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (238,127.550){种子};
+\node[anchor=center,inner sep=.3pt,text=white,font={\brand\smallfont}] at (258,127.550){PPL};
+\fill[fog](0,115.70) rectangle ++(266,7);
+\node[anchor=west,inner sep=.3pt,text=sea,font={\brand\smallfont}] at (2,119.200){任务二（a）\quad 10 组，22 次训练。独立层、循环重算、末层共享与逐层回放};
+\node[anchor=east,inner sep=.3pt,text=sea,font={\sffamily\smallfont}] at (264,119.200){\hyperlink{page.7}{主要对照\quad 07 页}};
+\fill[white](0,108.98) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,112.340){独立四层};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,112.340){std4};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,112.340){4 层独立};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,112.340){每层独立};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (110,112.340){无第二轮};
+\fill[sea,rounded corners=.45pt](130.30,110.96) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,110.96) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,110.96) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,110.96) rectangle ++(2.65,2.76);\fill[line,rounded corners=.45pt](145.40,110.96) rectangle ++(2.65,2.76);\fill[line,rounded corners=.45pt](148.60,110.96) rectangle ++(2.65,2.76);\fill[line,rounded corners=.45pt](151.80,110.96) rectangle ++(2.65,2.76);\fill[line,rounded corners=.45pt](155.00,110.96) rectangle ++(2.65,2.76);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,112.340){每层独立};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,112.340){33,165,824};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,112.340){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,112.340){4.5221};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,112.340){9};
+\fill[paper](0,102.26) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,105.620){独立八层};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,105.620){std8};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,105.620){8 层独立};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,105.620){每层独立};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (110,105.620){各层新写};
+\fill[sea,rounded corners=.45pt](130.30,104.24) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,104.24) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,104.24) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,104.24) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,104.24) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,104.24) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,104.24) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,104.24) rectangle ++(2.65,2.76);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,105.620){每层独立};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,105.620){49,947,136};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,105.620){8.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,105.620){4.1805};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,105.620){9};
+\fill[white](0,95.54) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,98.900){循环重算};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,98.900){loop};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,98.900){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,98.900){两轮共用};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,98.900){5\enspace 6\enspace 7\enspace 8};
+\fill[sea,rounded corners=.45pt](130.30,97.52) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,97.52) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,97.52) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,97.52) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,97.52) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,97.52) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,97.52) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,97.52) rectangle ++(2.65,2.76);\draw[ink!50] (144,96.92)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,98.900){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,98.900){33,165,824};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,98.900){8.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,98.900){4.4545};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,98.900){9, 19, 29};
+\fill[paper](0,88.82) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,92.180){分轮重算};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,92.180){loop\_norm};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,92.180){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,92.180){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,92.180){5\enspace 6\enspace 7\enspace 8};
+\fill[sea,rounded corners=.45pt](130.30,90.80) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,90.80) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,90.80) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,90.80) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,90.80) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,90.80) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,90.80) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,90.80) rectangle ++(2.65,2.76);\draw[ink!50] (144,90.20)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,92.180){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,92.180){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,92.180){8.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,92.180){4.4403};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,92.180){9, 19, 29};
+\fill[white](0,82.10) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,85.460){末层共增益};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,85.460){yoco\_tied};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,85.460){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,85.460){两轮共用};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,85.460){4\enspace 4\enspace 4\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,84.08) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,84.08) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,84.08) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,84.08) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,84.08) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,84.08) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,84.08) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,84.08) rectangle ++(2.65,2.76);\draw[ink!50] (144,83.48)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,85.460){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,85.460){33,165,824};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,85.460){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,85.460){4.4378};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,85.460){9, 19, 29};
+\fill[paper](0,75.38) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,78.740){末层共享};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,78.740){yoco};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,78.740){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,78.740){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,78.740){4\enspace 4\enspace 4\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,77.36) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,77.36) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,77.36) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,77.36) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,77.36) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,77.36) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,77.36) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,77.36) rectangle ++(2.65,2.76);\draw[ink!50] (144,76.76)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,78.740){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,78.740){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,78.740){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,78.740){4.4262};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,78.740){9, 19, 29};
+\fill[white](0,68.66) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,72.020){逐层回放};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,72.020){replay};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,72.020){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,72.020){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,72.020){1\enspace 2\enspace 3\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,70.64) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,70.64) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,70.64) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,70.64) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,70.64) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,70.64) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,70.64) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,70.64) rectangle ++(2.65,2.76);\draw[ink!50] (144,70.04)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,72.020){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,72.020){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,72.020){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,72.020){4.3969};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,72.020){9, 19, 29};
+\fill[paper](0,61.94) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,65.300){次轮末层全局};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,65.300){local\_last};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,65.300){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,65.300){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,65.300){4\enspace 4\enspace 4\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,63.92) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,63.92) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,63.92) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,63.92) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](145.40,63.92) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](148.60,63.92) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](151.80,63.92) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,63.92) rectangle ++(2.65,2.76);\draw[ink!50] (144,63.32)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,65.300){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,65.300){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,65.300){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,65.300){4.4216};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,65.300){9, 19};
+\fill[white](0,55.22) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,58.580){次轮首层全局};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,58.580){local\_first};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,58.580){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,58.580){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,58.580){4\enspace 4\enspace 4\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,57.20) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,57.20) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,57.20) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,57.20) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,57.20) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](148.60,57.20) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](151.80,57.20) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](155.00,57.20) rectangle ++(2.65,2.76);\draw[ink!50] (144,56.60)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,58.580){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,58.580){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,58.580){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,58.580){4.4620};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,58.580){9, 19};
+\fill[paper](0,48.50) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,51.860){次轮全短窗};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,51.860){local\_all};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,51.860){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,51.860){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,51.860){4\enspace 4\enspace 4\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,50.48) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,50.48) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,50.48) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,50.48) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](145.40,50.48) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](148.60,50.48) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](151.80,50.48) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](155.00,50.48) rectangle ++(2.65,2.76);\draw[ink!50] (144,49.88)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,51.860){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,51.860){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,51.860){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,51.860){4.4556};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,51.860){9};
+\fill[fog](0,41.50) rectangle ++(266,7);
+\node[anchor=west,inner sep=.3pt,text=sea,font={\brand\smallfont}] at (2,45.000){任务三\quad 6 组，18 次训练。全部逐层回放，改变短窗与独立投影的位置};
+\node[anchor=east,inner sep=.3pt,text=sea,font={\sffamily\smallfont}] at (264,45.000){\hyperlink{page.17}{主要对照\quad 17 页}};
+\fill[white](0,34.78) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,38.140){回放基线};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,38.140){R};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,38.140){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,38.140){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,38.140){1\enspace 2\enspace 3\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,36.76) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,36.76) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,36.76) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,36.76) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,36.76) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,36.76) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,36.76) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,36.76) rectangle ++(2.65,2.76);\draw[ink!50] (144,36.16)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,38.140){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,38.140){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,38.140){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,38.140){4.3956};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,38.140){9, 19, 29};
+\fill[paper](0,28.06) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,31.420){前两层短窗};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,31.420){W};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,31.420){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,31.420){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,31.420){1\enspace 2\enspace 3\enspace 4};
+\fill[burn,rounded corners=.45pt](130.30,30.04) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](133.50,30.04) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,30.04) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,30.04) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](145.40,30.04) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](148.60,30.04) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,30.04) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,30.04) rectangle ++(2.65,2.76);\draw[ink!50] (144,29.44)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,31.420){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,31.420){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,31.420){2.25};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,31.420){4.3161};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,31.420){9, 19, 29};
+\fill[white](0,21.34) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,24.700){后两层短窗};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,24.700){C};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,24.700){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,24.700){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,24.700){1\enspace 2\enspace 3\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,23.32) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,23.32) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](136.70,23.32) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](139.90,23.32) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,23.32) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,23.32) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](151.80,23.32) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](155.00,23.32) rectangle ++(2.65,2.76);\draw[ink!50] (144,22.72)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (173,24.700){两轮共用};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,24.700){33,169,920};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,24.700){2.25};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,24.700){4.5033};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,24.700){9, 19, 29};
+\fill[paper](0,14.62) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,17.980){前两层分轮};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,17.980){S};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,17.980){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,17.980){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,17.980){1\enspace 2\enspace 3\enspace 4};
+\fill[sea,rounded corners=.45pt](130.30,16.60) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](133.50,16.60) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,16.60) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,16.60) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](145.40,16.60) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](148.60,16.60) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,16.60) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,16.60) rectangle ++(2.65,2.76);\draw[ink!50] (144,16.00)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=burn,font={\sffamily\smallfont}] at (173,17.980){AB 分轮};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,17.980){33,694,208};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,17.980){4.00};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,17.980){4.3568};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,17.980){9, 19, 29};
+\fill[white](0,7.90) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,11.260){前短窗、前分轮};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,11.260){WS};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,11.260){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,11.260){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,11.260){1\enspace 2\enspace 3\enspace 4};
+\fill[burn,rounded corners=.45pt](130.30,9.88) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](133.50,9.88) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,9.88) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,9.88) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](145.40,9.88) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](148.60,9.88) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,9.88) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,9.88) rectangle ++(2.65,2.76);\draw[ink!50] (144,9.28)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=burn,font={\sffamily\smallfont}] at (173,11.260){AB 分轮};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,11.260){33,694,208};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,11.260){2.25};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,11.260){4.2768};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,11.260){9, 19, 29};
+\fill[paper](0,1.18) rectangle ++(266,6.72);
+\node[anchor=west,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (1.7,4.540){前短窗、后分轮};
+\node[anchor=east,inner sep=.3pt,text=navy,font={\brand\smallfont}] at (46.7,4.540){D};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (59,4.540){$4$ 层 $\times\,2$};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (82,4.540){两轮分开};
+\node[anchor=center,inner sep=.3pt,text=navy,font={\sffamily\smallfont}] at (110,4.540){1\enspace 2\enspace 3\enspace 4};
+\fill[burn,rounded corners=.45pt](130.30,3.16) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](133.50,3.16) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](136.70,3.16) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](139.90,3.16) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](145.40,3.16) rectangle ++(2.65,2.76);\fill[burn,rounded corners=.45pt](148.60,3.16) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](151.80,3.16) rectangle ++(2.65,2.76);\fill[sea,rounded corners=.45pt](155.00,3.16) rectangle ++(2.65,2.76);\draw[ink!50] (144,2.56)--++(0,3.96);
+\node[anchor=center,inner sep=.3pt,text=burn,font={\sffamily\smallfont}] at (173,4.540){CD 分轮};
+\node[anchor=east,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (205,4.540){33,694,208};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (218,4.540){2.25};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (258,4.540){4.2796};
+\node[anchor=center,inner sep=.3pt,text=ink,font={\sffamily\smallfont}] at (238,4.540){9, 19, 29};
+\draw[sea,line width=.6pt] (0,1.18)--(266,1.18);
+\figend
+\noindent{\smallfont\color{ink}\textbf{沿一行读 WS}\quad A、B、C、D 跑两轮，归一化增益分轮学习。第 5 至 8 次依次读第 1 至 4 次的 KV。两轮都让 A、B 读短窗，并给 A、B 的次轮各加一份 $W^O$。换成 D 组，只把独立投影移到 C、D。\\
+\textbf{如何计数}\quad 每次 5,000 步，R 与 replay 结构相同、独立重训，合计 16 组、15 种结构。PPL 为所列种子的平均终评困惑度，越低越好。不同种子组合请分开比较。\\
+\textbf{如何看缓存}\quad 单序列 512 词元、BF16。只在次轮缩窗，首轮仍需完整历史，保留 4 MiB。同两层在两轮都缩窗，就能少存旧记录，降到 $2+2\times64/512=2.25$ MiB。\par}
 \normalpage
 
 \qnext{从词表到预测，追踪第七次读取}{任务二（a）\quad 模型与计算}
@@ -382,7 +656,7 @@
 \end{scope}}
 \draw[line](55,3)--(55,58)(110,3)--(110,58);
 \figend
-\captionline{图 3b}{竖条表示头。$Z$ 同时乘上方的两块权重。中、右两图的键值投影在首轮完成，第 7 次直接读取已旋转的键和未旋转的值。$\mathrm{Attn}$ 包含分头加权与拼接。}
+\captionline{图 3b}{\switch{3} 键值来源。竖条表示头。$Z$ 同时乘上方的两块权重。中、右两图的键值投影在首轮完成，第 7 次直接读取已旋转的键和未旋转的值。$\mathrm{Attn}$ 包含分头加权与拼接。}
 \par\noindent\boldt{同一份值，为什么能读出两个结果？}\quad 取三个位置，算第二个位置的一个头。左侧是加过掩码的分数，星号代表未来位置。$V$ 只画前两列。
 \figstart
 \foreach \y/\round/\a/\b/\c/\e/\v/\w/\cl in {25/首轮/0/{\ln3}/{1/4}/{3/4}/1/6/navy,8/次轮/{\ln3}/0/{3/4}/{1/4}/3/2/sea}{
@@ -416,7 +690,7 @@
 \good{逐层回放}&33.170&8&4&1.5384&1.68\%&17.68&\good{4.3843}\\\bottomrule
 \end{tabular*}\tend
 前两行严格等参。让四层再算一轮，困惑度从 4.5221 降至 4.4498，代价是解码吞吐接近减半。接下来固定八次调用，给每次独立权重，困惑度进一步降到 4.1805，但要多用约 1,678 万参数。多算一次有效，在这个规模上还补不回独立参数带来的全部收益。
-\par 末三行都为两轮分别训练 RMSNorm 增益，比第二行多 4,096 个参数。下文以其中每轮都生成新 KV 的模型为重算基线。让第二轮读首轮 KV，缓存从八组减为四组。逐层回放的解码吞吐提高 28\%，终评困惑度也下降。六组共触发 542 次梯度裁剪，469 次集中在前 250 步，过了第 2,000 步再未触发。
+\par 末三行都为两轮分别训练 RMSNorm 增益，比第二行多 4,096 个参数。下文以其中每轮都生成新 KV 的模型为重算基线。让第二轮读首轮 KV，缓存从八组减为四组。逐层回放的解码吞吐提高 28\%，终评困惑度也下降。六组共触发 542 次梯度裁剪，469 次集中在前 250 步，最后一次出现在第 2,001 步。
 
 \figstart
 \fill[paper,rounded corners=1.5pt] (0,0) rectangle (165,36);
@@ -443,8 +717,8 @@
 \captionline{表 2}{相同种子内比较终评 PPL。独立四层与独立八层只训练了种子 9。三种循环模型每次训练的词元数相同，复用省去了第二轮的键值投影，计算量略低。}
 \par 逐层回放在三个种子上均领先。末层共享只在两个种子上优于重算，种子 19 的困惑度反而从 4.4361 升至 4.4727。两种复用方式省下相同容量的缓存，却没有带来相同的预测收益。要解释这个差异，首先要弄清各轮怎样使用前文。
 
-\qnext{循环与 KV 共享如何改变前后两轮的分工}{任务二（b）\quad 两轮如何分工}
-\chapterline{三\quad 循环与 KV 共享如何改变前后两轮的分工？}
+\qnext{2(b).1 两轮读取前文的代价}{任务二（b）\quad 两轮如何分工}
+\chapterline{2(b).1\quad 两轮共用参数，哪些调整受到限制？}
 \noindent\good{训练时，两轮梯度很早就分化，参数共享却要求两轮同步调整。预测时，循环重算让前后两轮分担读取前文的工作。复用 KV 把写入留给首轮，第二轮用新查询再次读取，预测误差也沿缓存直接返回首轮的写入参数。}
 
 假设故事开头介绍了 Lucy，结尾要再次写出她的名字。模型可以在首轮就把名字带到结尾，也可以先保留开头的记录，等结尾的语境更明确时再去查找。我们用一个可以直接检验的问题来界定“分工”。\boldt{分别阻止两段从结尾直接查阅前文，哪一段受阻让预测损失增加更多？}
@@ -625,8 +899,8 @@ D & 4、8 & 0.349 & 1.52 & 26.6 & 43.0\\\bottomrule
 独立调整时，两份矩阵可以分别沿自己的负梯度移动。共享时，两个改动必须相同。即使模型只存一份矩阵，同一个改动也会作用在两次调用上，所以每份最多移动 $\varepsilon/\sqrt{2}$。
 \par 把损失的一阶变化写成 $\langle g_1,\Delta_1\rangle+\langle g_2,\Delta_2\rangle$，由柯西不等式可得下式。$\rho$ 衡量在相同总步长下，要求同步调整还能保留多大比例的最大一阶降幅。
 \[
- \rho=\frac{\text{同步调整的最大一阶降幅}}{\text{分别调整的最大一阶降幅}}
- =\frac{\varepsilon\|g_1+g_2\|_F/\sqrt{2}}{\varepsilon\sqrt{\|g_1\|_F^2+\|g_2\|_F^2}} .
+ \rho=\frac{\|g_1+g_2\|_F}{\sqrt{2(\|g_1\|_F^2+\|g_2\|_F^2)}},\qquad
+ \rho^2-\tfrac12=\frac{\langle g_1,g_2\rangle_F}{\|g_1\|_F^2+\|g_2\|_F^2} .
 \]
 \captionline{表 4}{将四个物理层的注意力输出投影拼在一起计算 $\rho$，每次测量用相同 8 篇。100\% 表示两轮最希望的改动完全相同。若两条梯度正交，保留比例为 $1/\sqrt{2}\approx70.7\%$。}
 \tstart\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
@@ -782,7 +1056,7 @@ S_{\rm read}=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后�
 \figend
 \captionline{图 9}{早期循环重算，种子 9。取另外 64 篇故事，每 4 篇一批，各自计算方向、在本批测量并复原。每条细线连接同一批的两种调整，粗线为平均值。两图纵轴分别标度，单位为 nat/目标。}
 
-\par 16 批中，分别调整都能走得更远。同步调整保留了 74.2\% 的平均损失降幅，与本次起点的一阶预测 74.2\% 一致。专门增大 $S_{\rm read}$ 时，同步组保留了 70.1\% 的移动幅度。
+\par \boldt{同样两轮，换个目标，方向关系就变了。}步长 0.008 下，两种模型各 16 批。按调整前的梯度计算，降低 CE 时每批的 $\rho$ 都高于 $1/\sqrt{2}$，增大 $S_{\rm read}$ 时每批都低于它。由上页公式，前者两轮梯度内积为正，后者为负。
 
 \captionline{表 5}{把步长减半，或改用独立训练 1,000 步的末层共享模型。比例为同步组平均变化量除以分别组平均变化量。两列来自两次实验。}
 \tstart\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}\toprule
@@ -794,7 +1068,47 @@ S_{\rm read}=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后�
 \bottomrule
 \end{tabular*}\tend
 \par \boldt{只降低预测损失时，读取重心会往哪边走？} 回到图 9 左侧的重算模型，保持这一步不变，再测一次前后差。两组的 $S_{\rm read}$ 都从 $-0.03841$ 出发，16 批全部向前段移动。同步组平均变化 $-0.00096$，分别组为 $-0.00137$，同步组每批移动都更少。
-\par \boldt{共享限制了调整幅度，却没有规定调整方向。} 图 6 中逐轮重算的两段平均代价接近，但仅凭共享推不出两轮必然趋同。要理解复用后重心为什么后移，还得看第二轮读到了什么。
+\par \boldt{共享限制了调整幅度，却没有规定调整方向。} 要理解复用后重心为什么后移，还得看第二轮读到了什么。
+
+\qnext{2(b).2 复用怎样改变跨位置的信息路径}{任务二（b）\quad 写入与再读}
+\chapterline{2(b).2\quad 复用 KV 后，第二轮靠什么读到开头？}
+\noindent\good{第二轮能用结尾处更新过的语境去查开头，但它查到的是首轮留下的记录。}设 Lucy 出现在位置 $s$，结尾的查询在 $t>s$。我们把第一轮交给第二轮的东西分开来看。一份是第 4 次的输出 $H_4$，另一份是首轮写下的全部键和值，记作 $\mathcal M$。
+\par 现在只改 $H_{4,s}$，把 $\mathcal M$ 原样保留。重算模型会在第 5 次把改动写进新键值，结尾有机会读到它。两种复用模型在第 5 至 8 次都只生成新查询。结尾的查询由该位置自己的状态产生，归一化、残差和前馈也都逐行计算。沿四次调用递推可得
+\[
+ H_{8,t}=F_t(H_{4,t},\mathcal M_{\leq t}),\qquad
+ \left.\frac{\partial H_{8,t}}{\partial H_{4,s}}\right|_{\mathcal M}=0\quad(s\ne t).
+\]
+\figstart
+\fill[paper](0,0) rectangle(166,54);
+\foreach \x/\kind/\name/\cc in {0/0/重算时改 $H_4$/navy,55/1/复用时只改 $H_4$/burn,110/2/复用时改首轮 KV/sea}{
+\begin{scope}[shift={(\x,0)}]
+\node[font=\sffamily\bfseries\smallfont,text=\cc] at (28,48){\name};
+\foreach \j in {1,...,5}{
+\node[sm] at (10+5.6*\j,41){\j};
+\node[sm] at (10,43-5.6*\j){\j};
+\foreach \i in {1,...,5}{
+\pgfmathtruncatemacro{\on}{ifthenelse(\kind==1,\i==\j,\i>=\j)}
+\ifnum\on=1
+\fill[\cc!78](10+5.6*\j-2.55,43-5.6*\i-2.55)rectangle ++(5.1,5.1);
+\else
+\fill[white](10+5.6*\j-2.55,43-5.6*\i-2.55)rectangle ++(5.1,5.1);
+\fi}}
+\draw[ink,line width=.8pt] (12.85,12.25)rectangle ++(5.5,5.5);
+\node[sm,text=\cc] at (27.5,5.8){\ifnum\kind=1 第 1 行到不了第 5 行\else 第 1 行可影响第 5 行\fi};
+\end{scope}}
+\figend
+\captionline{路径示意}{列为被修改的输入位置，行为第 8 次输出位置。色块表示架构允许传递，白格表示路径断开。黑框追踪第 1 个词能否影响第 5 个词。左、中两图改变状态，右图改的是缓存。}
+\par 这也解释了为什么第 4 次查过的内容，第 8 次仍值得再查。开头的值向量没变，结尾经过第 5 至 7 次后，新的查询可以把更多权重给 Lucy。第 6 页图 4 给出同一份值向量被读出两种结果的数值例子。
+
+\captionline{配对检验}{回到图 6。记 $S_{\rm read}$ 为遮后段减遮前段的损失。固定种子 9，在相同 256 篇上与分轮重算配对，报告差值均值和按故事重抽的 95\% 区间，单位 nat/目标。}
+\begin{btable}{llrr}
+统计量 & 读法 & 相对重算的变化 & 变化的区间\\\midrule
+平均前后差 $S_{\rm read}$ & 末层共享 & $+0.03821$ & $[0.02610,0.05058]$\\
+ & 逐层回放 & $+0.03967$ & $[0.02886,0.05098]$\\\midrule
+平均绝对差 $|S_{\rm read}|$ & 末层共享 & $+0.01622$ & $[0.00713,0.02554]$\\
+ & 逐层回放 & $+0.00631$ & $[-0.00174,0.01470]$\\
+\end{btable}
+\par \boldt{两种复用都让平均读取重心后移。}假设某篇故事的前后差从 $-0.04$ 变成 $+0.04$，受阻时损失更大的一轮换了，差距仍是 0.04。把每篇的差值先取绝对值再平均，末层共享的增幅仍为正，逐层回放的区间却跨过零。回放改变了哪一轮平均更依赖前文，逐篇看两轮相差多少，变化就小得多。下面保持权重不动，单独切换读取路径。
 
 \qnext{固定首轮，只改第二轮的读法}{任务二（b）\quad 两轮如何分工}
 共用投影矩阵的两轮，仍能用不同的输入提出不同的查询。为什么让第二轮读取首轮保留的 KV，会使读取重心后移？回到 Lucy 的故事。如果首轮在结尾处漏读了名字，开头的键值仍然完好。第二轮用新的查询再找一次，就有机会补上。若两次读取能互相补偿，第一轮已经受阻时，再遮第二轮应当损失更大。
@@ -809,7 +1123,7 @@ S_{\rm read}=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后�
 逐层回放&0.09209&0.15780&0.06571\\\bottomrule
 \end{tabular*}\tend
 \par 独立八层的额外代价只有 0.01838，三种循环模型均超过 0.062。循环重算时已有这种补偿，复用后仍然保留。那为什么首轮受阻的代价还会降低？我们把首轮的计算固定下来。
-\par 沿用第 9 页的两套早期权重和 64 篇故事，从未经改动的原始参数出发。对每套权重，保持首轮输入、参数和计算不变，让第二轮先用重算，再改用逐层回放。两种读法都测一次正常预测和两次遮挡。
+\par 沿用第 11 页的两套早期权重和 64 篇故事，从未经改动的原始参数出发。对每套权重，保持首轮输入、参数和计算不变，让第二轮先用重算，再改用逐层回放。两种读法都测一次正常预测和两次遮挡。
 \figstart
 \fill[paper] (0,0) rectangle (165,54);
 \node[anchor=west,font=\sffamily\bfseries\smallfont,text=mute] at (1,49){训练时的读法};
@@ -840,7 +1154,7 @@ S_{\rm read}=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后�
 
 \qnext{第二轮怎样训练首轮写入的内容}{任务二（b）\quad 沿缓存返回的误差}
 如果第二轮能重新查找 Lucy，第一轮就有两项工作。它可以在结尾直接回看开头，也要在开头写下日后能被找到的记录。前面的遮挡只拿走第一种机会。要验证第二种作用，可以沿着预测误差往回追，检查\boldt{第二轮的读取能否反过来训练首轮的写入参数}。
-\par 第 7 页表明，同一个输出投影收到两轮的梯度之和。复用 KV 进一步改变了首轮梯度的来源。第二轮既接收首轮末状态 $H_4$，也直接读首轮的缓存。把经末状态返回的梯度记作 $h$，沿缓存直接返回的梯度记作 $k$。对于临时展开后的首轮参数，梯度可分为两项
+\par 第 9 页表明，同一个输出投影收到两轮的梯度之和。复用 KV 进一步改变了首轮梯度的来源。第二轮既接收首轮末状态 $H_4$，也直接读首轮的缓存。把经末状态返回的梯度记作 $h$，沿缓存直接返回的梯度记作 $k$。对于临时展开后的首轮参数，梯度可分为两项
 \[
  g_1=\underbrace{h}_{\text{经首轮末状态返回}}+\underbrace{k}_{\text{经缓存返回}} .
 \]
@@ -897,7 +1211,7 @@ S_{\rm read}=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后�
 \par \boldt{首轮既要为当下读，也要为后续写。} 遮住它在结尾的直接读取，只测到了第一项工作。沿缓存返回的梯度则指明了第二项工作由哪些参数承担。第二轮不再调用自己的键值投影，首轮的键值投影却会同时收到两条路径的反馈。即使首轮在结尾漏读了名字，它仍可通过写好开头的记录帮助后续预测。
 
 \qnext{哪一次读取支撑了预测优势}{任务二（b）\quad 两轮如何分工}
-现在可以回到第 5 页的结果。逐层回放比重算预测得更准，这份优势是否依赖第二轮重新查阅前文？终评用连续的验证语料。这里把两个模型放回图 6 的同一批故事上，计算\boldt{重算的交叉熵减去回放的交叉熵}。正值表示回放在相同条件下预测得更准。
+现在可以回到第 7 页的结果。逐层回放比重算预测得更准，这份优势是否依赖第二轮重新查阅前文？终评用连续的验证语料。这里把两个模型放回图 6 的同一批故事上，计算\boldt{重算的交叉熵减去回放的交叉熵}。正值表示回放在相同条件下预测得更准。
 \figstart
 \fill[fog] (0,48) rectangle (165,84);
 \draw[line] (0,46)--(165,46);
@@ -949,17 +1263,18 @@ S_{\rm read}=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后�
 \par 第 8 次受遮时，回放和重算分别多损失 0.04747 和 0.05747。两者都依赖最后一次读取，重算更怕失去它。第 7 次受遮时，两者分别多损失 0.02243 和 0.00503。\boldt{回放自身最依赖第 8 次读取，但它相对重算的优势对第 7 次更加敏感。}
 \callout{两轮怎样分工？}{两轮的梯度很早就出现分化，共用权重要求它们合并为一次调整。逐轮重算时，前后两段分担读取前文的工作。复用 KV 后，首轮写下一份供两轮使用的记录，第二轮用新的查询重读，并把误差传回写入参数。挡住第二轮重读，回放的预测优势几乎消失。}
 
-\qnext{从两轮分工得到两个选层预测}{任务二（b）\quad 从机制到预测}
-\noindent\boldt{哪两层需要看得远，哪两层需要分开学？}\quad 把刚才的遮挡实验和梯度实验放到同一份逐层回放权重上，就能对这两个问题分别给出预测。以下把每轮最先调用的两个物理层称为 AB，最后两个称为 CD。AB 包括第 1、2、5、6 次调用，横跨两轮。
+\qnext{3.1 从两轮分工到选层预测}{任务三\quad 从机制到预测}
+\chapterline{3.1\quad 不同层失去远处信息、共用投影的代价有何不同？}
+\noindent 在同一份逐层回放权重上，同时测量遮挡代价与共享代价。以下把每轮最先调用的两个物理层称为 AB，最后两个称为 CD。AB 包括第 1、2、5、6 次调用，横跨两轮。
 \captionline{表 8}{种子 9 逐层回放的终步诊断。每次单独遮挡一处，报告遮挡后减正常的 CE。}
-\begin{btable}{lcrrrr}
-物理层 & 调用序号 & 首轮遮挡 \(\Delta\)CE & 次轮遮挡 \(\Delta\)CE & \(W^O\) 梯度范数比 & 梯度余弦\\\midrule
-A & 1、5 & 0.004554 & 0.001144 & 7.65 & 0.129\\
-B & 2、6 & 0.001042 & 0.000083 & 5.30 & 0.177\\
-C & 3、7 & 0.018091 & 0.022434 & 2.45 & 0.299\\
-D & 4、8 & 0.020024 & 0.047468 & 1.62 & 0.458\\
+\begin{btable}{lcrrrrrr}
+层 & 调用 & 首轮遮挡 & 次轮遮挡 & 范数比 & 余弦 & 保留率 $\rho_i$ & 差异量 $d_i$\\\midrule
+A & 1、5 & 0.004554 & 0.001144 & 7.65 & 0.129 & 71.87\% & 0.07767\\
+B & 2、6 & 0.001042 & 0.000083 & 5.30 & 0.177 & 72.95\% & 0.03365\\
+C & 3、7 & 0.018091 & 0.022434 & 2.45 & 0.299 & 77.76\% & 0.01672\\
+D & 4、8 & 0.020024 & 0.047468 & 1.62 & 0.458 & 83.95\% & 0.00961\\
 \end{btable}
-\bnote{遮挡代价取 256 篇故事的均值，单位为 nat/目标。取其中 64 篇，分别求每次调用的平均梯度，再算首轮与次轮的范数比和方向余弦。两轮的投影在拆开测量时保持相同数值。}
+\bnote{遮挡代价取 256 篇故事的均值，单位为 nat/目标。取其中 64 篇，分别求每次调用的平均梯度，再算首轮与次轮的范数比和方向余弦。$\rho_i$ 为本层同步调整保留的一阶降幅比例，$d_i=\|g_{i1}-g_{i2}\|_F^2/2$ 衡量被排除的梯度分量的平方范数（第 19 页）。}
 
 \par \boldt{读取前文的代价集中在 CD。}对每篇故事，将同一对物理层四次单独遮挡的损失增量取平均。AB 的平均代价为 0.001706，CD 为 0.027004。256 篇中有 200 篇的 CD 代价更大。按故事配对，差值为 0.025299，重抽 5,000 次的 95\% 区间为 $[0.020971,0.029606]$。如果只有两层能保留完整历史，我们预测应把它们留给 CD。
 
@@ -985,8 +1300,8 @@ D & 4、8 & 0.020024 & 0.047468 & 1.62 & 0.458\\
 \par \boldt{两轮想怎样改变读出，差异却集中在 AB。}以 A 为例，首轮的输出投影梯度是次轮的 7.65 倍，方向余弦仅 0.129。两轮都可以从合并梯度中受益，但同样改动一份矩阵，很难同时满足两种幅度。D 的倍数降至 1.62，方向也更接近。因此，若只能给两层增加独立输出投影，我们预测优先放开 AB 会更有利。
 \callout{两项可以分别检验的预测}{固定投影共享方式，短窗放 AB 应优于放 CD。固定 AB 短窗，独立输出投影放 AB 应优于放 CD。前者来自去掉一段信息的代价，后者来自共用一个更新方向的代价。}
 
-\qnext{两项换位对照与六组重训}{任务三\quad 分层设计与重训}
-\chapterline{四\quad 固定预算，交换短窗与独立投影的层位}
+\qnext{3.2 两项换位对照与六组重训}{任务三\quad 分层设计与重训}
+\chapterline{3.2\quad 分层配置能否同时改善预测、减少缓存？}
 YOCO 和 CLA 将写入与读取分开，逐层回放保留了每层自己的记录。我们在回放上再做两个选择。短窗限制每层能查到多远，独立的输出投影 $W^O$ 则允许两轮把查到的内容以不同方式写回隐藏状态。图 14 展开同时改动两处的模型 WS。
 \figstart
 \draw[line] (0,0) rectangle (166,104);
@@ -1027,18 +1342,18 @@ YOCO 和 CLA 将写入与读取分开，逐层回放保留了每层自己的记�
  \node[sm,text=\cc,fill=white] at (\x-3,29.6){回放};
 }
 \figend
-\captionline{图 14}{位置 511 解码，括号内为调用序号。中间的 K、V 按列分头，着色行按比例表示缓存。AB 仅留底部 $1/8$，CD 留满。虚框同下标即共用权重。新查询读出 $O_i$，乘上方投影得到横条 $J_i$（行高放大）。省略的归一化、残差与前馈见图 2。}
-\captionline{表 9}{六组模型及终评。短窗、分轮两列分别指短窗层与分轮投影层。CE、PPL 均先逐种子计算再取平均。}
-\begin{btable}{lccrrrr}
-组别 & 短窗 & 分轮 & 参数量 & KV（MiB） & 终评 CE & 终评 PPL\\\midrule
-R  & 无 & 无 & 33,169,920 & 4.00 & 1.48059 & 4.3956\\
-W  & AB & 无 & 33,169,920 & 2.25 & 1.46234 & 4.3161\\
-C  & CD & 无 & 33,169,920 & 2.25 & 1.50480 & 4.5033\\
-S  & 无 & AB & 33,694,208 & 4.00 & 1.47174 & 4.3568\\
-\textbf{\color{sea}WS} & AB & AB & 33,694,208 & 2.25 & 1.45321 & 4.2768\\
-D  & AB & CD & 33,694,208 & 2.25 & 1.45387 & 4.2796\\
+\captionline{图 14}{\switch{4} 窗口和 \switch{5} 投影。位置 511 解码，括号内为调用序号。中间的 K、V 按列分头，着色行按比例表示缓存。AB 仅留底部 $1/8$，CD 留满。虚框同下标即共用权重。新查询读出 $O_i$，乘上方投影得到横条 $J_i$（行高放大）。省略的归一化、残差与前馈见图 2。}
+\captionline{表 9}{六组独立重训的终评。位置对应方法总表的 \backno{4} 短窗和 \backno{5} 分轮投影。CE 与 PPL 分别取三种子均值。}
+\begin{btable}{lccrrrrr}
+组别 & 短窗 & 分轮 & PPL 9 & PPL 19 & PPL 29 & 平均 CE & 平均 PPL\\\midrule
+R & 无 & 无 & 4.3780 & 4.3945 & 4.4141 & 1.48059 & 4.3956\\
+W & AB & 无 & 4.3131 & 4.3084 & 4.3267 & 1.46234 & 4.3161\\
+C & CD & 无 & 4.4962 & 4.5009 & 4.5128 & 1.50480 & 4.5033\\
+S & 无 & AB & 4.3581 & 4.3631 & 4.3493 & 1.47174 & 4.3568\\
+\good{WS} & AB & AB & 4.2754 & 4.2812 & 4.2739 & 1.45321 & 4.2768\\
+D & AB & CD & 4.2749 & 4.2726 & 4.2914 & 1.45387 & 4.2796\\
 \end{btable}
-\bnote{短窗含当前位置。缓存按单序列长度 512、BF16 计。组名 C、D 是换位对照，表中 AB、CD 才表示物理层。W 与 C 只交换短窗位置，WS 与 D 只交换分轮投影的位置。}
+\bnote{PPL 列的数字是种子。组名 C、D 是换位对照，表中 AB、CD 才表示物理层。W 与 C 只交换短窗位置，WS 与 D 只交换分轮投影的位置。}
 \par 六组均沿用表 1 末三行的训练设置，种子 9、19、29 各从头训练 5,000 步，共 18 次。统一使用 RTX 4090，同种子先初始化共同参数，再将需拆分的投影逐值复制。基线 R 同批重训，均值为 4.3956，表 2 的 4.3969 仅用于上一轮实验。
 
 \qnext{窗口位置与独立投影的终评比较}{任务三\quad 两项预测的检验}
@@ -1064,8 +1379,9 @@ WS\ensuremath{-}R & 联合改动 & \(-0.023709\) & \(-0.026119\) & \(-0.032295\)
 三个种子依次为 $-0.004228$、$+0.000849$、$+0.002527$，平均 $-0.000284$。两项改动的平均收益接近相加，种子间未见稳定的额外增益。
 \callout{资源代价}{两个短窗层使每条序列的缓存位置从 $4\times512$ 降至 $2\times512+2\times64$。每个位置的键和值合计 2,048 字节，常驻 KV 从 4.00 降至 2.25 MiB。WS 另增加 $2\times512^2$ 个参数（1.58\%）。与 R 比，WS 的困惑度平均降低 2.70\%，训练吞吐从每秒 13.43 万降至 11.05 万词元（三个种子的训练中位数取平均），峰值分配显存从约 1,861 增至 1,880 MiB。本轮未测生成延迟。}
 
-\qnext{为何局部梯度看好前两层}{任务三\quad 单步与完整训练}
-\noindent\boldt{第二个预测为什么会落空？}\quad 一种可能是选层时只看了范数比和夹角，漏掉了梯度的绝对大小。另一种可能是，梯度确实指出了眼下最需要独立调整的层，但这种需要会随训练改变。回到第 8 页，在相同总步长下，只准两层分轮调整。此时可以精确算出应该选哪两层。
+\qnext{3.3 单步判断和重训结果}{任务三\quad 单步与完整训练}
+\chapterline{3.3\quad 为什么单步梯度没有选出稳定的赢家？}
+\noindent 范数比和夹角漏掉了梯度的绝对大小。把它也算进去，回到第 10 页的总步长限制，只准两层分轮调整，能否从梯度选出重训后更好的位置？
 \par 冻结投影以外的参数。记 \(g_{ir}\) 为同一 CE 对第 \(i\) 个物理层第 \(r\) 轮输出投影的梯度。给定可分轮的层集合 \(J\)，限定八份投影的改动满足
 \[
  \sum_{i,r}\|\Delta_{ir}\|_F^2\leq\varepsilon^2,\qquad
@@ -1096,6 +1412,42 @@ W & 0.10637 & 0.03391 & 0.01415 & 0.00603 & 74.27\% & 97.14\% & 77.97\%\\
 \]
 在 W 上，第一项占 $d_{\rm A}+d_{\rm B}$ 的比例按种子平均为 73.15\%。\boldt{AB 损失的自由主要是两轮各走多远。}即使梯度方向相近，共用一份投影也无法让首轮大改、次轮小改。
 \par 这个最优解针对固定的一份权重和一批故事。完整训练从共同的随机初值开始，其他矩阵同时变化，AdamW 还会根据各坐标的历史梯度调整步长。要看最初的优势能保留多久，需要把训练轨迹和终评放在一起。
+
+\qnext{逐种子检验与一个二次例子}{任务三\quad 一步和五千步}
+\chapterline{一步走得快，为什么最后未必赢？}
+\noindent 把同一个种子下的两项结果放在一行。先在已训练的 W 上只算梯度，问拆开哪两层能把眼前这一步走得更好。再看从头训练的 WS 与 D，让模型按各自规则一起调整全部参数，比较第 5,000 步的预测。
+\captionline{逐种子对照}{左侧三列是 W 上可取得的一阶降损占四层都分轮时的比例。右侧是两次完整训练的终评 CE 之差，单位 nat/目标。负数表示 AB 分轮更好。}
+\begin{btable}{lrrrrl}
+种子 & 全共享 & AB 分轮 & CD 分轮 & WS 减 D & 终评较优\\\midrule
+9  & 74.20\% & \good{97.55\%} & 77.38\% & $+0.000125$ & CD\\
+19 & 74.35\% & \good{97.27\%} & 77.89\% & $+0.002011$ & CD\\
+29 & 74.27\% & \good{96.61\%} & 78.63\% & $-0.004105$ & AB\\
+\end{btable}
+\par 三个种子在局部都把 AB 排在前面，最小差距也接近 18 个百分点。到了终评，只有种子 29 保持这个排序。为什么即使梯度算得很准，也会发生这样的反转？
+\par 设沿某个允许的调整方向走 $z$，损失减少量为 $az-hz^2/2$，其中 $a,h>0$。第一步看斜率 $a$。能降到哪里还取决于曲率 $h$。求导得最优步长 $z^*=a/h$，对应降幅 $a^2/(2h)$。
+\figstart
+\fill[paper](0,0)rectangle(166,63);
+\begin{scope}[shift={(13,12)},x=70mm,y=75mm]
+\draw[ray](0,0)--(0,.626)node[sm,anchor=west]{降幅};
+\draw[ray](0,0)--(1.16,0)node[sm,anchor=west]{$z$};
+\foreach \v/\label in {0.25/0.25,0.50/0.50}{
+\draw[line,dashed](0,\v)--(1,\v);
+\node[sm,anchor=east] at (0,\v){\label};}
+\foreach \v in {0,0.25,0.5,1}{\node[sm,anchor=north] at (\v,-.012){$\v$};}
+\draw[line,dashed](.25,0)--(.25,.25) (1,0)--(1,.5);
+\draw[burn,line width=1.25pt,domain=0:.5,samples=65] plot(\x,{2*\x-4*\x*\x});
+\draw[sea,line width=1.25pt,domain=0:1.09,samples=75]plot(\x,{\x-.5*\x*\x});
+\fill[burn](.25,.25)circle(1.05mm);\fill[sea](1,.5)circle(1.05mm);
+\end{scope}
+\node[anchor=west,font=\brand\smallfont,text=burn] at (103,51){方向甲\quad $2z-4z^2$};
+\node[anchor=west]at(103,43){初始斜率 2，最多降 0.25};
+\node[anchor=west,font=\brand\smallfont,text=sea] at (103,30){方向乙\quad $z-z^2/2$};
+\node[anchor=west]at(103,22){初始斜率 1，最多降 0.50};
+\node[anchor=west,sm,text=mute]at(103,9){圆点标出各自的最大降幅};
+\figend
+\captionline{数值例子}{从原点出发，甲起初下降更快，却先遇到最低点。两条曲线均为假设，用来说明一阶信息的限度。}
+\par \boldt{两项诊断的差别在于，重训后原来的限制还剩多少。}短窗始终挡住窗口外的直接读取。模型仍可借其他层间接传递远处信息，但无法恢复这一层的长距离连线。逐层遮挡恰好检验了失去这类连线的代价。
+\par 拆开投影给两轮增加了不同的调整方向。训练过程中，输入表示、查询和其他权重都在变，这些方向值多少钱也会变。上面的例子说明为什么单步排序不足以预言终评。实际模型的排序何时变化，可以用训练记录继续追踪。
 
 \qnext{训练轨迹与结论}{任务三\quad 训练轨迹与结论}
 \noindent 再看训练过程。每隔 100 步在相同的 64 个监控块上测量一次 CE。三个种子中，W 对 C 的优势在全部 50 个时点都存在。WS 对 D 的优势则主要出现在前 1,000 步，随后两条损失曲线很快靠拢。
@@ -1134,7 +1486,7 @@ WS$-$D & 64 个监控块 & $-0.002920$ & $-0.002995$ & $+0.002017$ & 2/3\\
 \qnext{实验口径、参考文献与贡献}{复现说明与参考文献}
 \chapterline{实验口径与复现}
 使用\href{https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0}{TinyLlama 分词器}，在每篇末尾加入 EOS 后拼接序列。优化器 AdamW 采用 $(0.9,0.999)$、权重衰减 0.01，使用 BF16 混合精度。终评取与监控集分开的 192 个连续验证块，共 98,304 个预测目标，$\PPL=\exp(\CEn)$。任务二种子 9 训练用 RTX 3090，种子 19、29 用 RTX 4090。表 1 解码速度取同一张 RTX 4090 的 FP32 结果，批量 64，预填充 384 个位置后逐个输入 128 个真实词元，报告七轮测量中位数。
-\par 任务二正式机制实验取种子 9。遮挡用终评块之外的 256 篇故事，取各篇末 160 个词元，查询位置 127 至 158，遮挡键位置 0 至 95，从 0 编号。图 12 按故事配对重抽 5,000 次，随机种子 966，取均值分布的 2.5\% 和 97.5\% 分位数。区间反映同一权重下故事抽样的变化。图 7 的 8 篇和表 3、7 的 64 篇均取自这批故事。
+\par 任务二正式机制实验取种子 9。遮挡用终评块之外的 256 篇故事，取各篇末 160 个词元，查询位置 127 至 158，遮挡键位置 0 至 95，从 0 编号。第 12 页和图 12 按故事配对重抽 5,000 次，随机种子 966，取均值分布的 2.5\% 和 97.5\% 分位数。区间反映同一权重下故事抽样的变化。图 7 的 8 篇和表 3、7 的 64 篇均取自这批故事。
 \par 图 9、图 10 使用独立训练的 1,000 步预实验权重和另 64 篇故事。图 9 用 CPU、FP32，沿展开梯度或其在同步改动上的正交投影，归一化再施加指定步长。每次均从原值起步，其他参数冻结。这里测量同批局部响应，不使用 AdamW 或累积更新。图 9 左侧同步组与分别组的 $S_{\rm read}$ 变化差为 0.00042，按批配对重抽 10,000 次的 95\% 区间为 $[0.00034,0.00053]$。图 10 从重算切至回放，前后差变化的配对 95\% 区间依次为 $[0.01186,0.02904]$、$[0.01985,0.04129]$。
 \par 表 7 按余弦定理由三个范数求出 $\angle(h+k,h)$。实验记录、单步改动脚本及复算入口见\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/main/report}{项目仓库的报告目录}。表 8 至 11 的逐块终评和梯度复算见\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/0f0bded3a0bf9dab682621b2452b5aad676f6f7d/experiment\%203}{任务三实验归档}。
 
