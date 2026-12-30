@@ -1,10 +1,10 @@
-# 循环与 KV 共享如何改变两轮的分工？
+# 循环 Transformer 的两轮分工与分层设计
 
-[任务一与任务二（11 页 PDF）](q9.pdf) · [LaTeX 源码](q9.tex) · [训练代码](../experiments/kv_supplement/DLOPT9/training/) · [正式训练记录](../experiments/kv_reuse_5000/runs.csv)
+[任务一至三合稿（18 页 PDF）](q9.pdf) · [LaTeX 源码](q9.tex) · [任务三代码与记录](../experiment%203/) · [任务二训练代码](../experiments/kv_supplement/DLOPT9/training/) · [正式训练记录](../experiments/kv_reuse_5000/runs.csv)
 
 **参数共享怎样改变学习，KV 共享又怎样改变读取？** 独立八层、分轮重算和逐层回放的后段减前段遮挡损失依次为 0.10908、0.00112、0.04079 nat/目标。循环重算的两段承担了接近的平均读取代价。两轮仍在训练中产生不同的梯度，共享要求它们同步调整。复用 KV 让第二轮可以用新的查询读取首轮记录，也让预测误差沿缓存返回首轮。
 
-[新增单步对照和复算方法](sharing/)使用另行训练 1,000 步的模型，专门测量同步调整的限制。同样的起点和总步长下，早期循环重算模型的同步组保留了分别调整组 74.2% 的同批损失降幅。把目标单独换成增大前后段的读取差，保留比例为 70.1%。这两项使用不同方向。第 7 页还测量了只降低预测损失时读取重心的实际移动。
+[单步对照和复算方法](sharing/)使用另行训练 1,000 步的模型，专门测量同步调整的限制。同样的起点和总步长下，早期循环重算模型的同步组保留了分别调整组 74.2% 的同批损失降幅。把目标单独换成增大前后段的读取差，保留比例为 70.1%。这两项使用不同方向。第 9 页还测量了只降低预测损失时读取重心的实际移动。
 
 下表回到正式训练的 5,000 步模型，用种子 9 的 256 篇故事检验回放的预测优势依赖哪一轮读取。
 
@@ -16,20 +16,28 @@
 | 只遮第 7 次 | 0.00619 | [−0.01097, 0.02362] |
 | 只遮第 8 次 | 0.03360 | [0.01662, 0.05145] |
 
-单位为 nat/目标。正值表示回放的平均损失更低。图 3 从模型内部看各轮遮挡的代价，图 9 从模型之间看预测优势。两图使用同一批预测。对每篇故事，重算与回放的优势在遮挡后减少多少，恰等于回放的遮挡代价减去重算的遮挡代价。按故事逐一计算这个差值再重抽，单遮次轮时优势减少 0.02339，配对区间为 [0.01468, 0.03218]。
+单位为 nat/目标。正值表示回放的平均损失更低。图 6 从模型内部看各轮遮挡的代价，图 12 从模型之间看预测优势。两图使用同一批预测。对每篇故事，重算与回放的优势在遮挡后减少多少，恰等于回放的遮挡代价减去重算的遮挡代价。按故事逐一计算这个差值再重抽，单遮次轮时优势减少 0.02339，配对区间为 [0.01468, 0.03218]。
+
+**怎样把两轮分工变成能验证的设计？** 同一个逐层回放模型中，A、B 单次遮挡造成的平均 CE 增量为 0.001706，C、D 为 0.027004。反过来，A、B 的两轮输出投影梯度差异更大。我们据此比较短窗和分轮投影放在何处。保持预算不变，短窗放 A、B 的三个种子全胜。独立投影放 A、B 的单步优势明确，完整训练只在一个种子上胜出。任务三用同时重训的 R 作参照，PPL 为 4.3956，表 2 旧基线为 4.3969。
 
 ## 从正文回到原始记录
 
 | 页码 | 证据 | 对应材料 |
 |---|---|---|
 | 1–2 | 六篇论文怎样区分增加深度、保存历史和再次读取 | [文献比较与全文入口](../experiments/kv_supplement/literature.md) |
-| 3 | 参数量、有效调用次数与 KV 来源的受控比较 | [训练曲线](../experiments/kv_reuse_5000/seed9/train.csv) · [三种子终评](allocation/quality.csv) · [测速](../experiments/kv_reuse_5000/benchmark/benchmarks.csv) |
-| 4 | 两段各自受阻时的损失 | [正式逐故事记录](../experiments/kv_reuse_5000/seed9/interventions.csv) · [配对脚本](reading.py) |
-| 5–6 | 同层两轮的梯度如何分化，同步调整的一阶代价 | [固定 8 篇和终步 64 篇复算](sharing/analyze.py) |
-| 7 | 保持起点和步长，拆开与共用输出投影 | [实验口径与逐批数据](sharing/) · [双目标干预](sharing/step.py) · [损失下降后的读取差](sharing/follow.py) |
-| 8 | 联合遮挡和固定首轮、切换次轮读法 | [联合遮挡](stage/) · [两套 1,000 步权重](stage/reroute.csv) |
-| 9 | 次轮误差沿缓存返回首轮的哪些参数 | [终步 64 篇梯度分解](paths/) |
-| 10 | 第 7、8 次读取如何影响回放优势 | [正式逐故事记录](../experiments/kv_reuse_5000/seed9/interventions.csv) · [配对脚本](reading.py) |
+| 3–4 | 词表、八头注意力、SwiGLU、两条残差和第七次查询 | [自研模型实现](../experiments/kv_supplement/DLOPT9/training/net.py) · [图的源码](q9.tex) |
+| 5 | 参数量、有效调用次数与 KV 来源的受控比较 | [训练曲线](../experiments/kv_reuse_5000/seed9/train.csv) · [三种子终评](allocation/quality.csv) · [测速](../experiments/kv_reuse_5000/benchmark/benchmarks.csv) |
+| 6 | 两段各自受阻时的损失 | [正式逐故事记录](../experiments/kv_reuse_5000/seed9/interventions.csv) · [配对脚本](reading.py) |
+| 7–8 | 同层两轮的梯度如何分化，同步调整的一阶代价 | [固定 8 篇和终步 64 篇复算](sharing/analyze.py) |
+| 9 | 保持起点和步长，拆开与共用输出投影 | [实验口径与逐批数据](sharing/) · [双目标干预](sharing/step.py) · [损失下降后的读取差](sharing/follow.py) |
+| 10 | 联合遮挡和固定首轮、切换次轮读法 | [联合遮挡](stage/) · [两套 1,000 步权重](stage/reroute.csv) |
+| 11 | 次轮误差沿缓存返回首轮的哪些参数 | [终步 64 篇梯度分解](paths/) |
+| 12 | 第 7、8 次读取如何影响回放优势 | [正式逐故事记录](../experiments/kv_reuse_5000/seed9/interventions.csv) · [配对脚本](reading.py) |
+| 13 | 同一回放权重上的逐层遮挡和梯度 | [原始干预](../experiments/kv_reuse_5000/seed9/interventions.csv) · [选层依据](../experiment%203/code/evidence/) |
+| 14–15 | 六组设计与三个种子的 18 次完整训练 | [训练设计](../experiment%203/code/DESIGN.md) · [六组均值](../experiment%203/by_arm.csv) · [配对差](../experiment%203/pairs.csv) |
+| 16 | 单步可取得的最大降幅 | [推导与计算](../experiment%203/analysis/geometry.py) · [分层结果](../experiment%203/analysis/first_order.csv) |
+| 17 | 阶段均值和换验证文本的比较 | [训练过程](../experiment%203/analysis/monitor_phases.csv) · [终点](../experiment%203/analysis/endpoints.csv) · [逐块胜负](../experiment%203/analysis/block_wins.csv) |
+| 18 | 实验口径、参考文献、待确认的成员分工 | [论文与资料](../experiments/kv_supplement/literature.md) |
 
 ## 复算与编译
 
@@ -45,8 +53,10 @@ python report/allocation.py --out results/allocation
 
 - `sensitivity.csv` 中 `ce128` 是正常预测的平均损失。各个遮挡字段是相对于正常值的增量。表 6 的“前段受阻时再遮后段”使用 `conditional_late = all8 - first4`。
 - `paired.csv` 的 `advantage` 是重算减复用，`drop_in_advantage` 是正常优势减遮挡后的优势。脚本检查前后差与优势变化的逐篇等式。
-- `frozen.csv` 复用 [stage/contrast.py](stage/contrast.py) 的切换实验统计。图 7 使用 `loop_replay-loop_loop` 和 `yoco_replay-yoco_loop` 的 `front`、`back`。正文的完整终评与早期切换实验分开报告。
-- `angles64.csv` 的 `first_turn_deg` 对应表 7。图 4 和表 4 见 `history.csv`，表 3 见 `end64.csv`。其他分层统计保留在 [allocation/](allocation/)。
+- `frozen.csv` 复用 [stage/contrast.py](stage/contrast.py) 的切换实验统计。图 10 使用 `loop_replay-loop_loop` 和 `yoco_replay-yoco_loop` 的 `front`、`back`。正文的完整终评与早期切换实验分开报告。
+- `angles64.csv` 的 `first_turn_deg` 对应表 7。图 7 和表 4 见 `history.csv`，表 3 见 `end64.csv`。其他分层统计保留在 [allocation/](allocation/)。
+
+任务三的 [独立验证说明](../experiment%203/) 包含原始清单、权重获取和复算步骤。需在含有 `experiment 3` 的完整检出中执行。表 9、10 的相对变化均先在种子内计算，再取平均。表 12 与表 10 使用左组减右组，图 15 为直接显示优势采用右组减左组。
 
 在 `report/` 下运行两次 `xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error q9.tex`。图表均内嵌在源码中，缺少宋体或微软雅黑时使用 Fandol。成员分工留待组员确认。
 
@@ -55,7 +65,7 @@ python report/allocation.py --out results/allocation
 <details>
 <summary>此前的分层结果与实验设计</summary>
 
-[17 页版本与当时的设计记录](https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/c693150bf136790e2f12dfc8e11d96d0fb6ab830/report)包含分层窗口与输出投影的选层依据及方案。本版只覆盖任务一、二。
+[17 页版本与当时的设计记录](https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/c693150bf136790e2f12dfc8e11d96d0fb6ab830/report)包含分层窗口与输出投影的选层依据及方案。任务一、二的 [11 页版本](https://github.com/david-yang-2008/looped-and-YOCO-transformer/blob/0f0bded3a0bf9dab682621b2452b5aad676f6f7d/report/q9.pdf) 和 [任务三的四页稿](../experiment%203/paper/bridge.pdf) 仍可单独查阅。
 
 </details>
 

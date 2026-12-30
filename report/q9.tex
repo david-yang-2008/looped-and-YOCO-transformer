@@ -12,7 +12,7 @@
 \definecolor{ink}{HTML}{183347}\definecolor{sea}{HTML}{006F68}\definecolor{fog}{HTML}{E9F4F2}
 \definecolor{navy}{HTML}{285687}\definecolor{burn}{HTML}{B74C25}\definecolor{pale}{HTML}{FFF3E9}
 \definecolor{mute}{HTML}{4D6270}\definecolor{line}{HTML}{C8D7DC}\definecolor{paper}{HTML}{F2F6F8}
-\hypersetup{linkcolor=sea,urlcolor=sea,pdftitle={循环与 KV 共享如何改变两轮的分工？},pdfsubject={深度学习中的最优化方法 · 第9题 · 任务一、二}}
+\hypersetup{linkcolor=sea,urlcolor=sea,pdftitle={循环 Transformer 的两轮分工与分层设计},pdfsubject={深度学习中的最优化方法 · 第9题 · 任务一至三}}
 \newcommand{\bodyfont}{\fontsize{11.25pt}{18.0pt}\selectfont}
 \newcommand{\smallfont}{\fontsize{9.3pt}{13.5pt}\selectfont}
 \newcommand{\tablefont}{\fontsize{10.1pt}{13.8pt}\selectfont}
@@ -25,7 +25,7 @@
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\sffamily\smallfont\color{sea}\textbf{DLOPT \quad / \quad 09}\qquad\color{mute}深度学习中的最优化方法}
 \fancyhead[R]{\sffamily\smallfont\color{mute}\rtitle}
-\fancyfoot[L]{\sffamily\tinyfont\color{mute}循环与 KV 共享如何改变两轮的分工？\quad / \quad 任务一、二}
+\fancyfoot[L]{\sffamily\tinyfont\color{mute}循环 Transformer 的两轮分工与分层设计\quad / \quad 任务一至三}
 \fancyfoot[R]{\sffamily\bfseries\smallfont\color{sea}\ifnum\value{page}<10 0\fi\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .55pt\hfill}}
 \setlength{\parskip}{5.2pt}\setlength{\parindent}{2em}
@@ -51,6 +51,22 @@
 \newcommand{\figstart}{\par\noindent\hbox to\linewidth\bgroup\hss\begin{tikzpicture}[x=1mm,y=1mm,every node/.style={font=\sffamily\smallfont,inner sep=1.5pt,text=ink}]}
 \newcommand{\figend}{\end{tikzpicture}\hss\egroup\par}
 \setlength{\emergencystretch}{1.7em}
+
+% 实线画张量，虚线画参数，圆形表示逐元素运算。
+\tikzset{
+ ray/.style={draw=ink,line width=.65pt,-{Stealth[length=1.7mm,width=1.32mm]}},
+ res/.style={ray,draw=burn,line width=.8pt,rounded corners=1mm},
+ mem/.style={ray,draw=sea,line width=.85pt,rounded corners=.8mm},
+ boxx/.style={draw=ink,line width=.6pt,fill=white,align=center,inner sep=1.1pt},
+ parx/.style={draw=navy,line width=.6pt,dash pattern=on 2pt off 1.4pt,fill=paper,align=center,text=navy,inner sep=1.1pt},
+ op/.style={circle,draw=ink,fill=white,inner sep=0pt,minimum size=5.3mm},
+ stepname/.style={font=\sffamily\bfseries\smallfont,anchor=west,text=sea},
+ sm/.style={font=\sffamily\tinyfont}, desc/.style={font=\sffamily\tinyfont,text=mute}
+}
+\newcommand{\bnote}[1]{\par\noindent{\smallfont\color{mute}#1\par}}
+\newenvironment{btable}[1]{\par\noindent\begingroup\tablefont\renewcommand{\arraystretch}{1.4}\setlength{\tabcolsep}{3pt}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule}{\bottomrule\end{tabular*}\par\endgroup}
+
+
 \raggedbottom
 \begin{document}\bodyfont\color{ink}
 \setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
@@ -58,18 +74,19 @@
 \qstart{研究问题与摘要}{任务一\quad 文献与原理}
 \noindent{\brand\smallfont\color{sea}第 9 题 \quad / \quad Looped Transformers and YOCO\hfill TinyStories 实验研究}\par
 \vspace{7pt}
-\noindent{\brand\fontsize{22.5pt}{30pt}\selectfont 循环与 KV 共享如何改变两轮的分工？\par}
+\noindent{\brand\fontsize{21pt}{30pt}\selectfont 循环 Transformer 的两轮分工与分层设计\par}
 \vspace{2pt}
-\noindent{\sffamily\fontsize{12.3pt}{18pt}\selectfont\color{mute}从训练中的梯度变化到预测时的前文读取\par}
+\noindent{\sffamily\fontsize{12.3pt}{18pt}\selectfont\color{mute}哪些层需要读得远，哪些层需要分开学？\par}
 \vspace{4pt}\noindent{\color{sea}\rule{\linewidth}{1.2pt}}\par
-\noindent\boldt{摘要}\quad 同一组 Transformer 层连续运行两遍，前后两轮学到的功能有多大差别？我们在 TinyStories 上训练模型，并在故事结尾分别阻止前四次、后四次调用直接查阅前文。以遮挡后段与前段造成的平均损失增量之差衡量读取分工。种子 9 的 256 篇故事中，这个差值在独立八层为 0.10908，四层循环、分轮重算时降至 0.00112，逐层回放首轮键值后回升至 0.04079 nat/目标。
-\par \boldt{两轮共用一套权重，仍会产生不同的学习需求。} 跟踪五个训练时点发现，两轮梯度在训练早期迅速分化。在早期循环重算模型上，从同一份权重出发，以相同的总步长调整注意力输出投影。同步改动的损失降幅为分别调整的 74.2\%。在 16 个批次中，这一步都使读取重心前移，同步改动每次都移得更少。反过来专门推动重心后移，同步改动也只保留了 70.1\% 的移动幅度。
-\par 复用 KV 使第二轮可以直接查阅首轮写下的内容，第二轮的误差也能沿缓存返回首轮。逐层回放使缓存减半，三个种子的终评困惑度均优于重算。在上述故事上，挡住第二轮直接回看前文的机会，回放相对重算的预测优势几乎消失。
+\noindent\boldt{摘要}\quad 将四层 Transformer 连续运行两轮，能否从两轮的分工推断哪些层值得保留完整历史、哪些层值得增加独立参数？我们在 TinyStories 上分别改变权重共享和键值（KV）来源，跟踪训练梯度，并逐次阻断故事结尾对前文的直接读取。
+\par \boldt{共享权重限制两轮各自调整的幅度，复用 KV 则改变了信息与误差的路径。}两轮梯度在训练早期就已分化。在相同起点和总步长下，早期重算模型同步调整输出投影，只保留分别调整时 74.2\% 的实际降损。逐层回放让第二轮用新查询再读首轮记录，误差也由此返回首轮。种子 9 的 256 篇故事上，阻断第二轮直接回看前文，回放相对重算的交叉熵优势从 0.02360 降至 0.00021 nat/目标。
+\par 据此，我们用六组模型、三个种子检验两项选层预测。\boldt{遮挡代价准确预示了完整历史应留给每轮的后两层。}仅把前两层改为 64 词元短窗，缓存减少 43.75\%，困惑度降低 1.81\%。再让前两层独立调整输出投影，总降幅达 2.70\%。但把同样多的独立投影移至后两层，终评胜负随种子变化。梯度差异最大的层，单步最受共享限制，重训后却未稳定领先。
+
 \chapterline{一\quad 重复计算为什么还要考虑记忆的来源}
 把同一组网络层运行两轮，参数只需保存一份，计算却要做两遍。计算的中间结果又该怎么办？在注意力机制中，模型为每个词元生成键（K）和值（V）。后面的词用查询（Q）与键匹配，决定从哪些位置取回多少内容。逐词生成时，把已经算好的键和值存起来，可以省去反复处理旧词的开销。但若每轮分别保存 KV，循环两次也就要留两套缓存。
 \par 那么，什么情况下多算一轮值得？\textit{How to Loop Your Transformer} \refs{5} 给出了一个看似矛盾的结果。固定参数量时，重复整个网络往往更好。固定训练计算量时，保留首尾几层各自的参数，只重复中间部分更划算。前一个设定允许模型花更多计算换取深度，后一个设定还得考虑把算力留给哪些层。SMELT \refs{4} 在稀疏专家模型中让中间一半层执行两轮，同时调整层宽、专家数和注意力配置，尽量对齐计算量、非嵌入参数和缓存。保留首尾层给输入编码和最终预测留下各自调整的空间，而全栈循环让更多权重得到重复使用。循环位置与轮数的选择取决于哪种资源更紧。
 \par 如果一个词元已经算完，是否还值得保存它的中间结果？Mixture-of-Recursions \refs{3} 提供了一个有启发性的例子。假设长为 $T$ 的序列只有 $k$ 个词元值得再算一轮。若只为它们保留本轮的键值，最多有 $k^2$ 对查询与键。若后续轮读取全体首轮记录，最多有 $kT$ 对。后者少写了新记录，却使已停止计算的词仍可被查询。于是，\boldt{一个词是否继续计算，和它是否还能被后文找到，可以分开决定。}
-\par 我们由此选择了一个更容易辨认机制的设定。所有词元都计算两轮，每一轮都能看到完整的因果前文。这样就能固定计算深度和可见范围，只改变第二轮读取的记录来自哪里。
+\par 我们由此选择了一个更容易辨认机制的设定。在第一组循环对照中，所有词元都计算两轮，每一轮都能看到完整的因果前文。这样就能固定计算深度和可见范围，只改变第二轮读取的记录来自哪里。
 
 \qnext{两种共享与三种读取路径}{任务一\quad 文献与原理}
 沿着这个思路，还可以把键值的\textbf{写入}与\textbf{读取}分开。CLA \refs{2} 让一组相邻层的第一层写入 KV，其余层仍各自计算查询。YOCO \refs{1} 进一步让前段先处理上下文，再由前段输出产生一份全局 KV，后段多层从中检索。两种方法都允许不同层对同一段记忆提出不同的问题。
@@ -100,18 +117,144 @@
 \draw[sea,densely dashed] (90.5,1)--(90.5,47);
 \figend
 \captionline{图 1}{四个物理层 A、B、C、D 依次执行两轮。数字表示本次调用读取哪一次写下的键值。以第 7 次为例，三种模型分别读第 7、4、3 次的 KV。最右列给出增量解码需要保留的缓存组数。}
-\par 我们的末层共享只借鉴 YOCO 后段统一读取的思路。第 4 次用 C 的输出生成 KV，第二轮四层都读这一份。首轮仍有四层完整注意力，逐词生成时四组历史都要留着。
+\par 我们的末层共享借鉴 YOCO 后段统一读取的思路。第 4 次用 C 的输出生成 KV，第二轮四层都读这一份。首轮仍有四层完整注意力，逐词生成时四组历史都要留着。
 \par 一般地，$P$ 个物理层中有 $m$ 层运行 $R$ 轮，调用数为 $P+(R-1)m$。全量重算每次都写，回放时若每 $s$ 轮刷新，缓存组数为 $G=P-m+m\lceil R/s\rceil$。批量 $B$、长度 $T$、总键值头宽 $d$、每元素 $b$ 字节时，缓存占 $2BTdGb$ 字节。例如四层循环两轮，若 $s=2$，同一时刻需要保存的记录就从八组减到四组。每个查询仍要遍历可见历史。重复段的完整注意力计算量依然按 $RmT^2d$ 的量级增长。即使只保留首轮记录，也要为每轮的查询和加权求和付出计算。
+\par 固定层宽和序列长度，增加轮数可以保持主干矩阵数不变，却会按轮数增加重复段的计算。反过来，固定计算预算，多算一轮就要让出部分宽度或减少训练词元。上下文越长，省下的缓存字节越多，完整注意力的二次成本也越突出。这给出了在不同层限制可见范围的动机。
+
+\qnext{从词元到预测，展开一次调用}{任务二（a）\quad 模型与计算}
+\chapterline{二\quad 把参数量、计算深度和缓存分开比较}
+我们用 PyTorch 从零搭建仅解码器模型 \refs{8}。先看一个词元怎样走过网络。图中一张矩阵代表一条长为 $T$ 的序列，批量 $B$ 份并行。每行对应一个位置，行宽 $d=512$。
+
+\figstart
+\draw[line] (0,0) rectangle (166,166);
+\draw[line] (0,130)--(166,130) (0,51)--(166,51);
+\node[stepname] at (2,161){01\quad 输入与输出共用词表};
+\node[boxx,minimum width=8mm,minimum height=3.6mm] at (70,161){};
+\node[sm,anchor=west] at (75,161){激活值};
+\node[parx,minimum width=8mm,minimum height=3.6mm] at (97,161){};
+\node[sm,anchor=west] at (102,161){可训练参数};
+\draw[ray] (130,161)--(140,161);\node[sm,anchor=west] at (141,161){运算};
+\node[boxx,minimum width=14mm,minimum height=12mm] (ids) at (11,140) {编号\\$T$};
+\node[parx,minimum width=45mm] (E) at (82,153) {$E\quad 32{,}000\times512$};
+\node[boxx,minimum width=21mm,minimum height=12mm] (x) at (43,140) {$H_0$\\$T\times512$};
+\node[boxx,fill=fog,minimum width=32mm,minimum height=12mm] (blk) at (77,140) {调用 $N$ 次\\$H_1,\ldots,H_N$};
+\node[boxx,minimum height=12mm,minimum width=22mm] (f) at (111,140) {末归一化\\$T\times512$};
+\node[boxx,minimum height=12mm,minimum width=29mm] (lo) at (148,140) {词表打分\\$T\times32{,}000$};
+\draw[ray] (ids)--node[above,sm]{查行}(x);
+\draw[ray] (x)--(blk);\draw[ray] (blk)--(f);\draw[ray] (f)--node[above,sm]{$E^\top$}(lo);
+\draw[ray,navy] (E.west)-|(25,144);\draw[ray,navy] (E.east)-|(127.5,144);
+\node[stepname] at (2,125){02\quad 单次调用的注意力};
+\node[desc,anchor=east] at (163,125){每头宽 $64$，共 $8$ 头。叠片表示拆头。};
+\node[boxx,minimum width=17mm,minimum height=13mm] (h) at (12,98) {$H_{i-1}$\\$T\times d$};
+\node[boxx,minimum height=13mm,minimum width=11mm] (z) at (37,98) {$Z_i$\\$T\!\times\!d$};
+\draw[ray] (h)--node[above,sm]{RMS}(z);
+\draw[res] (h.north)--(12,119)-|(150,101);\node[fill=white,sm,text=burn] at (49,119){残差直连，保留原输入};
+\foreach \y/\a/\rot in {110/Q/RoPE,94/K/RoPE,78/V/拆头}{
+ \node[parx,minimum width=19mm,minimum height=10mm] (m\a) at (60,\y){$W^{\a}$\\$512^2$};
+ \draw[ray] (z.east)--(46,98)|-(m\a.west);
+ \foreach \u in {2,1,0}{\draw[ink,fill=white,line width=.45pt] (84+\u,\y-5+\u) rectangle (102+\u,\y+5+\u);}
+ \node[align=center,sm] at (93,\y) {$\a$\\$T\times64$};
+ \draw[ray] (m\a.east)--node[above,sm]{\rot}(84,\y);}
+\node[desc,anchor=west] at (3,85){RMS 为逐行归一化};
+\node[desc,anchor=west] at (3,79){$Q,K$ 拆头后旋转};
+\node[desc,anchor=west] at (3,73){$V$ 仅拆头};
+\foreach \x in {59,94,125}{
+\foreach \u in {2,1,0}{\draw[sea,fill=fog,line width=.5pt] (\x-10+\u,55+\u) rectangle (\x+10+\u,67+\u);}}
+\node[align=center,sm] at (59,61){分数 $F$\\$T\times T$};
+\node[align=center,sm] at (94,61){权重 $P$\\$T\times T$};
+\node[align=center,sm] at (125,61){$PV$\\$T\times64$};
+\draw[ray] (104,110)--(108,110)--(108,70.8)-|(59,67);
+\draw[ray] (104,94)--(108,94);\fill[ink](108,94)circle(.54mm);
+\draw[ray] (104,78)--(125,78)--(125,69);
+\node[align=center,sm,anchor=west] at (3,61) {$F=QK^{\mathsf T}/8+M$\\未来位置加 $-\infty$};
+\draw[ray] (71,61)--node[above,sm]{逐行}node[below,sm]{softmax}(84,61);
+\draw[ray] (106,61)--node[above,sm]{$\times$}(115,61);
+\node[boxx,minimum width=22mm,minimum height=11mm] (o) at (150,61){$O_i$\\$T\times512$};
+\draw[ray] (137,61)--(o.west);\node[sm,anchor=east] at (149,72){拼接 8 头};
+\node[parx,minimum width=22mm,minimum height=10mm] (wo) at (150,81){$W^O$\\$512^2$};
+\node[op] (su) at (150,98){$+$};\draw[ray](o.north)--(wo);\draw[ray](wo)--(su);
+\node[boxx,minimum height=12mm,minimum width=18mm,fill=pale] (u) at (126,98){$U_i$\\$T\times d$};
+\draw[ray](su)--(u);\node[sm,text=burn] at (126,87.8){进入下图};
+\node[stepname] at (2,46){03\quad 同一位置内的门控前馈网络};
+\node[desc,anchor=east] at (163,46){$f=2{,}048$，$\odot$ 为对应元素相乘};
+\node[boxx,minimum height=12mm,minimum width=16mm,fill=pale] (ui) at (12,20){$U_i$\\$T\times d$};
+\node[boxx,minimum height=12mm,minimum width=13mm] (yi) at (38,20){$Y_i$\\$T\times d$};
+\draw[ray](ui)--node[above,sm]{RMS}(yi);
+\foreach \y/\a in {28/g,11/u}{
+\node[parx,minimum height=10mm,minimum width=18mm] (w\a) at (61,\y){$W^\a$\\$d\times f$};
+\draw[ray](yi.east)--(48,20)|-(w\a.west);}
+\node[boxx,minimum width=16mm,minimum height=10mm] (gt) at (91,28){门值\\$T\times f$};
+\node[boxx,minimum width=16mm,minimum height=10mm] (up) at (91,11){内容\\$T\times f$};
+\draw[ray](wg)--node[above,sm]{SiLU}(gt);\draw[ray](wu)--(up);
+\node[op] (prod) at (106,20){$\odot$};\draw[ray](gt.east)-|(prod.north);\draw[ray](up.east)-|(prod.south);
+\node[parx,minimum height=10mm,minimum width=16mm] (wd) at (122,20){$W^d$\\$f\times d$};
+\node[op] (sh) at (137,20){$+$};\draw[ray](prod)--(wd);\draw[ray](wd)--(sh);
+\draw[res](ui.north)--(12,38)-|node[pos=.35,above,sm,text=burn]{第二条残差保留 $U_i$}(sh.north);
+\node[boxx,fill=fog,minimum height=12mm,minimum width=17mm] (hi) at (154,20){$H_i$\\$T\times d$};
+\draw[ray](sh)--(hi);\node[desc] at (139,7){传给下一次调用};
+\figend
+\captionline{图 2}{从左至右阅读。中图把一次注意力向下展开，再沿右边的输出投影向上读。虚框内的矩阵参与右乘，标记 $512^2$ 表示 $512\times512$。这里画出新写 KV 的调用，复用时改接图 3 的来源。}
+\par 对一行 $x$，归一化给出 $x\odot\gamma/\sqrt{\|x\|_2^2/d+10^{-6}}$，每处都有可学习的增益 $\gamma$。注意力把其他位置的内容带回来，得到 $U_i=H_{i-1}+O_iW^O$。前馈层再对每一行单独筛选，得到 $H_i=U_i+[\mathrm{SiLU}(Y_i W^g)\odot(Y_i W^u)]W^d$。最后对词表打分做 softmax，用真实的下一词元计算交叉熵（CE）。
+\par 取 $T=512$。按 BF16 计，一条序列的 $H_i$ 占 0.5 MiB。八个头的注意力权重 P 若完整展开，占 $8\times512^2\times2$ 字节，即 4 MiB。这些是本次计算的中间量。逐词解码时，长期保存的是每层历史位置的 $K,V$。
+
+\qnext{算一行注意力，追踪第七次读取}{任务二（a）\quad 模型与计算}
+\noindent\boldt{第 7 次调用查哪一份记录？}\quad 令 $Z_i$ 表示归一化后的 $H_{i-1}$。第 7 次总用当前的 $Z_7$ 生成查询。可供选择的三份 KV 则分别来自 $Z_7$、$Z_4$ 和 $Z_3$。复用时可省去本次的键值投影。
+
+\figstart
+\fill[paper] (0,0) rectangle (166,95);
+\node[stepname] at (2,90){共用的查询路径};
+\node[boxx,minimum width=23mm,minimum height=10mm] (qz) at (15,76) {$H_6\to Z_7$};
+\node[parx,minimum width=18mm,minimum height=10mm] (wq) at (41,76) {$W^Q_{\mathrm C}$};
+\node[boxx,minimum width=25mm,minimum height=10mm] (q7) at (80,76) {$Q_7$ 每头 $T\!\times\!64$};
+\draw[ray] (qz)--(wq);\draw[ray] (wq)--node[above,sm]{拆头}node[below,sm]{RoPE}(q7);
+\node[boxx,fill=white,minimum height=11mm,minimum width=29mm] (out) at (149,76){$O_7$ 拼接\\$T\times512$};
+\node[boxx,minimum height=9mm,fill=fog] (read) at (120,76){注意力};\draw[ray](q7)--node[above,sm]{与键匹配}(read);
+\draw[ray](read)--(out);
+\node[desc,align=center] at (145,60){按行 softmax\\再对 $V$ 加权};
+\node[stepname] at (2,60){三选一的键值来源};
+\node[desc,anchor=east] at (109,60){仅首行在第 7 次新写};
+\foreach \y/\a/\b/\c/\la/\cl in {47/7/6/C/分轮重算/navy,29/4/3/D/末层共享/burn,11/3/2/C/逐层回放/sea}{
+\node[anchor=west,text=\cl,font=\sffamily\bfseries\smallfont] at (2,\y){\la};
+\node[boxx,minimum height=10mm,minimum width=21mm] (z\a) at (34,\y){$H_{\b}\to Z_{\a}$};
+\node[parx,minimum height=10mm,minimum width=23mm] (w\a) at (61,\y){$W^K_{\mathrm \c},\, W^V_{\mathrm \c}$};
+\draw[ray](z\a)--(w\a);
+\draw[ray](w\a)--node[above,sm]{旋转 $K$}(87,\y);
+\foreach \dpt in {2,1,0}{\draw[\cl,fill=white] (87+\dpt,\y-5+\dpt) rectangle (108+\dpt,\y+5+\dpt);}
+\node[text=\cl] at (97.5,\y){$K_{\a},\,V_{\a}$};
+\draw[ray,\cl] (110,\y)--(118,\y);
+\draw[fill=white,\cl] (120,\y)circle(1.7mm);}
+\draw[mute,densely dotted,line width=.9pt] (120,12.8)--(120,27) (120,30.8)--(120,45);
+\draw[ray] (120,48.7)--(120,71.5);
+\node[text=navy,anchor=west,sm] at (125,47){当场算一份};
+\node[text=burn,anchor=west,sm] at (125,29){取首轮 D 的记录};
+\node[text=sea,anchor=west,sm] at (125,11){取首轮 C 的记录};
+\figend
+\captionline{图 3}{固定第 7 次调用的接线方式示意。三行对应三个模型。各自的 $H_6$ 取决于前六次调用，数值可不同。读旧记录时跳过该行的键值投影，缓存中的键已经旋转。}
+
+\noindent\boldt{取一个头，只算第二行。}\quad 下面用三个位置的示例展示相同的值怎样读出不同结果。设第二个位置只能看前两个词，第三个位置被掩码挡住。仅列出 $V$ 的前两列。
+
+\figstart
+\draw[line] (0,0) rectangle (166,36);
+\foreach \y/\name/\v/\pv/\ov/\col in {25/首轮/$0\quad\ln3\quad-\infty$/{$(1/4,\,3/4,\,0)$}/{$(1,6)$}/navy,9/次轮/$\ln3\quad0\quad-\infty$/{$(3/4,\,1/4,\,0)$}/{$(3,2)$}/sea}{
+\node[anchor=west,text=\col] at (2,\y){\name};
+\node[boxx,minimum width=33mm,minimum height=9mm] at (33,\y){\v};
+\draw[ray] (50,\y)--node[above,sm]{softmax}(67,\y);
+\node[boxx,minimum width=32mm,minimum height=9mm] at (83.5,\y){\pv};
+\node at (104,\y){$\times$};
+\node at (134,\y){$=$};\node[boxx,draw=\col,minimum width=19mm,minimum height=9mm,text=\col] at (149,\y){\ov};}
+\node[sm,text=mute] at (119,31.5){同一份 $V$};
+\node at (119,17){$\begin{bmatrix}4&0\\0&8\\ *&*\end{bmatrix}$};
+\figend
+\captionline{图 4}{同一层前后两轮的查询发生变化，第二行的分数也随之改变。第一次取回 $\tfrac14(4,0)+\tfrac34(0,8)=(1,6)$。下一次即使读同一份 KV，也能让第一个词占更大权重。星号项的权重为零。}
+\par 每层四个注意力矩阵、三个前馈矩阵共有 $4d^2+3df=16d^2$ 个参数。分轮归一化的四层回放模型共用一张词表，主干有四组投影矩阵、八次调用各两个增益向量，再加最终归一化。总参数为
+\[
+ 32{,}000d+4(4d^2+3df)+(2\times8+1)d=33{,}169{,}920 .
+\]
+\par 设调用 $N$ 次，其中 $G$ 次生成 KV，层内线性变换的乘加数为 $BT[N(2d^2+3df)+2Gd^2]$。固定 $N=8$，$G$ 从 8 降至 4，乘加数从 $128BTd^2$ 降至 $120BTd^2$，仅省 6.25\%。此处未计入词表打分和注意力矩阵乘法。长度 512 的单序列 BF16 缓存则从 8 MiB 降至 4 MiB。
 
 \qnext{模型实现与受控比较}{任务二（a）\quad 模型与结果}
-\chapterline{二\quad 把参数量、计算深度和缓存分开比较}
-我们用 PyTorch 基础模块从零搭建仅解码器语言模型 \refs{8}。词表 32,000，输入嵌入和输出层共用权重。隐藏宽度 512，8 个注意力头，前馈宽度 2,048。每次调用先做 Pre-RMSNorm 和因果注意力，再做 SwiGLU 前馈。记拼接各头后的读出为 $O_i$，计算为
-\[
- U_i=H_{i-1}+O_iW^O_{p(i)},\quad Y_i=\mathrm{RMSNorm}(U_i),\quad
- H_i=U_i+\big[\mathrm{SiLU}(Y_iW^g_{p(i)})\odot Y_iW^u_{p(i)}\big]W^d_{p(i)} .
-\]
-$H_0$ 为输入嵌入。查询与键使用 RoPE，复用时直接读已经旋转的键。各模型分别从随机初始化开始，在相同的英文 TinyStories 语料 \refs{7} 上预测下一词元。每步处理 $64\times512$ 个目标，用 AdamW 训练 5,000 步，学习率 $3\times10^{-4}$，全局梯度裁剪阈值为 1。每组共训练 1.6384 亿个目标。
-
+\noindent\boldt{三种公平比较，分别固定什么？}\quad 表 1 先固定参数量看多算一轮的收益，再固定八次调用看独立权重的价值，最后固定主干和调用次数，只换第二轮的 KV 来源。最小模型扣除嵌入和输出层后仍有 1,678 万参数。
+\par 各模型从随机初始化开始，在相同的英文 TinyStories 语料 \refs{7} 上预测下一词元。每步处理 $64\times512$ 个目标，用 AdamW 训练 5,000 步，学习率 $3\times10^{-4}$，全局梯度裁剪阈值为 1。每次训练共预测 1.6384 亿个目标。
 \captionline{表 1}{种子 9 的主要对照。参数含词嵌入，单位百万。训练损失为末 500 步平均交叉熵，裁剪率为梯度范数超阈值的步数占比。终评困惑度（PPL）越低越好。解码为同卡实测千词元/秒，测量条件见文末。}
 \tstart\smallfont\setlength{\tabcolsep}{4.2pt}\renewcommand{\arraystretch}{1.46}%
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}\toprule
@@ -124,7 +267,7 @@ $H_0$ 为输入嵌入。查询与键使用 RoPE，复用时直接读已经旋转
 \good{逐层回放}&33.170&8&4&1.5384&1.68\%&17.68&\good{4.3843}\\\bottomrule
 \end{tabular*}\tend
 前两行严格等参。让四层再算一轮，困惑度从 4.5221 降至 4.4498，代价是解码吞吐接近减半。接下来固定八次调用，给每次独立权重，困惑度进一步降到 4.1805，但要多用约 1,678 万参数。多算一次有效，在这个规模上还补不回独立参数带来的全部收益。
-\par 末三行都为两轮分别训练 RMSNorm 增益，比第二行多 4,096 个参数。下文以其中每轮都生成新 KV 的模型为重算基线。让第二轮读首轮 KV，缓存从八组减为四组。逐层回放的解码吞吐提高 28\%，终评困惑度也下降。表中各模型的裁剪率都在 1.44\% 至 2.00\% 之间。
+\par 末三行都为两轮分别训练 RMSNorm 增益，比第二行多 4,096 个参数。下文以其中每轮都生成新 KV 的模型为重算基线。让第二轮读首轮 KV，缓存从八组减为四组。逐层回放的解码吞吐提高 28\%，终评困惑度也下降。六组共触发 542 次梯度裁剪，469 次集中在前 250 步，过了第 2,000 步再未触发。
 
 \figstart
 \fill[paper,rounded corners=1.5pt] (0,0) rectangle (165,36);
@@ -149,11 +292,11 @@ $H_0$ 为输入嵌入。查询与键使用 RoPE，复用时直接读已经旋转
 \node[font=\sffamily\bfseries\tablefont,text=sea] at (145,5){4.3969};
 \figend
 \captionline{表 2}{相同种子内比较终评 PPL。独立四层与独立八层只训练了种子 9。三种循环模型每次训练的词元数相同，复用省去了第二轮的键值投影，计算量略低。}
-\par 逐层回放在三个种子上都领先于重算和末层共享。同样计算八次，用更少的参数限制了两轮各自调整的自由。在循环模型中复用缓存，回放的预测质量仍有提升。要理解这两种共享的不同作用，我们追踪两轮各在什么时候用到前文，以及它们如何学会这样分工。
+\par 逐层回放在三个种子上均领先。末层共享只在两个种子上优于重算，种子 19 的困惑度反而从 4.4361 升至 4.4727。两种复用方式省下相同容量的缓存，却没有带来相同的预测收益。要解释这个差异，首先要弄清各轮怎样使用前文。
 
 \qnext{循环与 KV 共享如何改变前后两轮的分工}{任务二（b）\quad 两轮如何分工}
 \chapterline{三\quad 循环与 KV 共享如何改变前后两轮的分工？}
-\noindent\good{循环让两轮共同调整同一套权重，限制了单独改变某一轮读法的能力。逐轮重算时，两段对前文的平均依赖接近。复用 KV 后，首轮承担写入，第二轮更依赖重新查询，并把预测误差传回首轮的写入参数。}
+\noindent\good{训练时，两轮梯度很早就分化，参数共享却要求两轮同步调整。预测时，循环重算让前后两轮分担读取前文的工作。复用 KV 把写入留给首轮，第二轮用新查询再次读取，预测误差也沿缓存直接返回首轮的写入参数。}
 
 假设故事开头介绍了 Lucy，结尾要再次写出她的名字。模型可以在首轮就把名字带到结尾，也可以先保留开头的记录，等结尾的语境更明确时再去查找。我们用一个可以直接检验的问题来界定“分工”。\boldt{分别阻止两段从结尾直接查阅前文，哪一段受阻让预测损失增加更多？}
 \par 对种子 9 训练到第 5,000 步的各个模型，取相同的 256 篇故事，每篇取末尾 160 个词元，给出真实上文并预测最后 32 个目标。只对这些目标的查询挡住最早 96 个位置，剩余注意力重新归一化。前文及其 KV 仍在，位置间还可间接传递信息。Lucy 仅作示意，计分涵盖所有目标词元。
@@ -178,7 +321,7 @@ $H_0$ 为输入嵌入。查询与键使用 RoPE，复用时直接读已经旋转
 \node[anchor=west,font=\sffamily\bfseries\smallfont] at (2,7){只遮次轮};
 \draw[line,dashed] (93,2)--(93,32);
 \figend
-\captionline{图 2}{斜线表示受遮挡的调用。两次干预都只挡住从结尾直接回看前文的注意力连接。每个模型与自己未遮挡时比较，记录交叉熵增量。独立八层也按前四次与后四次划分。}
+\captionline{图 5}{斜线表示受遮挡的调用。两次干预都只挡住从结尾直接回看前文的注意力连接。每个模型与自己未遮挡时比较，记录交叉熵增量。独立八层也按前四次与后四次划分。}
 
 \figstart
 \foreach \xx in {0,0.04,0.08,0.12,0.16}{
@@ -197,12 +340,12 @@ $H_0$ 为输入嵌入。查询与键使用 RoPE，复用时直接读已经旋转
 \node[anchor=west,text=sea] at (84,58.5){只遮后四次};
 \node[anchor=east] at (164,58.5){后段减前段};
 \figend
-\captionline{图 3}{每次遮挡额外造成的平均损失，单位 nat/目标。右侧为遮后段的代价减去遮前段的代价，按未舍入值计算。}
+\captionline{图 6}{每次遮挡额外造成的平均损失，单位 nat/目标。右侧为遮后段的代价减去遮前段的代价，按未舍入值计算。}
 \par 独立八层遮后段的代价是遮前段的 4.29 倍。换成四层循环并分轮重算，两段的平均代价几乎相等。逐篇取差的绝对值再平均，也从 0.13047 降至 0.06029。可见，平均差缩小并非都由不同故事的正负差相抵造成。两种模型的参数量也不同。下文将从同一份权重出发，单独检验共享对更新的限制。
 \par 末三组循环模型参数量相同。复用 KV 之后，遮首轮的代价降至约 0.051，遮次轮的代价增至约 0.092。以回放为例，遮次轮受损更多的故事从 129 篇增至 169 篇。\boldt{两轮依旧共用参数，第二轮却重新承担了更多直接读取前文的工作。}
 
 \qnext{两次调用的梯度怎样随训练分化}{任务二（b）\quad 共享参数与梯度}
-图 3 留下一个疑问。循环重算中，遮住前后两段造成的平均损失如此接近，难道同一层前后学会了同一件事？为隔离 KV 复用的影响，先只看\boldt{每轮都生成新 KV 的循环模型}。
+图 6 留下一个疑问。循环重算中，遮住前后两段造成的平均损失如此接近，难道同一层前后学会了同一件事？为隔离 KV 复用的影响，先只看\boldt{每轮都生成新 KV 的循环模型}。
 \par 以物理层 C 为例。它在第 3、7 次调用中都用同一矩阵 $W^O$ 把注意力读出的内容写回隐藏状态。我们临时把它复制成两份数值相同的矩阵 $W_1,W_2$。模型的预测原样保留，反向传播时却可以分别看到两次调用对同一个最终损失 $L$ 的贡献。
 \[
 g_1=\frac{\partial L}{\partial W_1},\qquad g_2=\frac{\partial L}{\partial W_2},\qquad
@@ -285,7 +428,7 @@ g_1=\frac{\partial L}{\partial W_1},\qquad g_2=\frac{\partial L}{\partial W_2},\
 \draw[ink,thin] (154,25.595)--(158,27.60);
 \node[font=\sffamily\bfseries\smallfont,text=ink] at (160,27.60){D};
 \figend
-\captionline{图 4}{分轮重算，种子 9。余弦越接近 1，两个向量越同向。横轴为五次测量的训练步数，按次序等距排列。左图在 8 篇固定故事的计分位置逐个计算余弦再平均，右图比较这 8 篇的平均损失对两份矩阵的梯度。字母表示物理层。}
+\captionline{图 7}{分轮重算，种子 9。余弦越接近 1，两个向量越同向。横轴为五次测量的训练步数，按次序等距排列。左图在 8 篇固定故事的计分位置逐个计算余弦再平均，右图比较这 8 篇的平均损失对两份矩阵的梯度。字母表示物理层。}
 
 \par 第 50 步，C 层两次调用的梯度余弦为 0.852，第 250 步降至 0.475，终步为 0.293。同一位置两次输出的隐藏状态余弦也从 0.936 降至 0.718。训练早期两次调用已迅速分化。五个时点都能看到，A 层两次调用的梯度方向相差最大，D 层最接近。
 \par 还可以去掉两轮各自的归一化增益。这样两轮就共用整个网络块。表 3 将终步的测量扩大到 64 篇故事。
@@ -325,18 +468,18 @@ D & 4、8 & 0.349 & 1.52 & 26.6 & 43.0\\\bottomrule
 \node[text=mute,font=\sffamily\tinyfont,anchor=west] at (4,45){合并方向偏离首轮 $\ang^\circ$};
 \end{scope}}
 \figend
-\captionline{图 5}{把表 3 的两条梯度画在它们张成的平面上。每幅图内用同一比例尺。青色箭头是两条梯度之和，沿它的反方向迈一小步可以降低损失。}
+\captionline{图 8}{把表 3 的两条梯度画在它们张成的平面上。每幅图内用同一比例尺。青色箭头是两条梯度之和，沿它的反方向迈一小步可以降低损失。}
 \par 如果允许两轮分别改动，究竟能多下降多少？公平的比较要让双方都从相同的矩阵出发，改动的总量也一样。设两次调用分别使用改动量 $\Delta_1,\Delta_2$，把两份矩阵的元素合在一起，规定
 \[
  \|\Delta_1\|_F^2+\|\Delta_2\|_F^2\leq\varepsilon^2 .
 \]
 独立调整时，两份矩阵可以分别沿自己的负梯度移动。共享时，两个改动必须相同。即使模型只存一份矩阵，同一个改动也会作用在两次调用上，所以每份最多移动 $\varepsilon/\sqrt{2}$。
-\par 把损失的一阶变化写成 $\langle g_1,\Delta_1\rangle+\langle g_2,\Delta_2\rangle$，由柯西不等式可得下式。$R$ 衡量在相同总步长下，要求同步调整还能保留多大比例的最大一阶降幅。
+\par 把损失的一阶变化写成 $\langle g_1,\Delta_1\rangle+\langle g_2,\Delta_2\rangle$，由柯西不等式可得下式。$\rho$ 衡量在相同总步长下，要求同步调整还能保留多大比例的最大一阶降幅。
 \[
- R=\frac{\text{同步调整的最大一阶降幅}}{\text{分别调整的最大一阶降幅}}
+ \rho=\frac{\text{同步调整的最大一阶降幅}}{\text{分别调整的最大一阶降幅}}
  =\frac{\varepsilon\|g_1+g_2\|_F/\sqrt{2}}{\varepsilon\sqrt{\|g_1\|_F^2+\|g_2\|_F^2}} .
 \]
-\captionline{表 4}{将四个物理层的注意力输出投影拼在一起计算 $R$，每次测量用相同 8 篇。100\% 表示两轮最希望的改动完全相同。若两条梯度正交，保留比例为 $1/\sqrt{2}\approx70.7\%$。}
+\captionline{表 4}{将四个物理层的注意力输出投影拼在一起计算 $\rho$，每次测量用相同 8 篇。100\% 表示两轮最希望的改动完全相同。若两条梯度正交，保留比例为 $1/\sqrt{2}\approx70.7\%$。}
 \tstart\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
 训练步数 & 50 & 250 & 1,000 & 2,500 & 5,000 \\\midrule
 分轮重算 &90.4\%&75.0\%&74.8\%&74.2\%&74.7\%\\
@@ -344,15 +487,15 @@ D & 4、8 & 0.349 & 1.52 & 26.6 & 43.0\\\bottomrule
 逐层回放 &95.0\%&77.0\%&75.1\%&74.6\%&74.1\%\\\bottomrule
 \end{tabular*}\tend
 \par \boldt{要求两轮同步改动的限制很早就显现了。} 分轮重算的保留比例到第 250 步就从 90.4\% 降至 75.0\%，此后一直在四分之三附近。逐层回放也有类似变化。把共用增益的重算模型扩大到终步 64 篇，保留比例为 74.5\%。
-\par 同步改动拿掉的是哪一部分？将两轮各自理想的改动写成“共同改动 $+$ 各自偏差”。两份偏差大小相同、方向相反，共用一份权重无法同时做出这两个调整。这个限制是否也能在图 3 的读取分工上测到？
+\par 同步改动拿掉的是哪一部分？将两轮各自理想的改动写成“共同改动 $+$ 各自偏差”。两份偏差大小相同、方向相反，共用一份权重无法同时做出这两个调整。这个限制是否也能在图 6 的读取分工上测到？
 
 \qnext{同一模型出发，同步与分别调整各走一步}{任务二（b）\quad 同一起点的单步实验}
 \noindent\good{两轮的梯度已明显不同，要求它们同步改动，会不会也限制两轮重新分配读取任务？}
 
 我们另取独立训练 1,000 步、共用归一化增益的循环重算模型。把四层的注意力输出投影各复制一份供第二轮使用。复制前后的预测完全相同，且两份梯度之和与原模型梯度一致。固定其余参数，从同一起点各走一步。同步组两份必须一起改，分别组允许各走各的方向，两组在八次调用上的总步长均为 0.008。两组各取允许的一阶最优方向。
-\par 我们做两次独立的测量。第一次使正常预测损失 $L$ 下降。第二次恢复原权重，专门使图 3 中的\boldt{前后差 $S$ 增大}，即让后段相对前段更依赖直接回看前文。后一次是人为设定的诊断目标。每次都用改动后的模型重新预测，记录实际变化。
+\par 我们做两次独立的测量。第一次使正常预测损失 $L$ 下降。第二次恢复原权重，专门使图 6 中的\boldt{前后差 $S_{\rm read}$ 增大}，即让后段相对前段更依赖直接回看前文。后一次是人为设定的诊断目标。每次都用改动后的模型重新预测，记录实际变化。
 \[
-S=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\text{遮前段}}.
+S_{\rm read}=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\text{遮前段}}.
 \]
 \figstart
 \node[font=\sffamily\bfseries\tablefont,text=navy] at (42,68){预测损失下降多少};
@@ -421,7 +564,7 @@ S=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\tex
 \node[text=navy,fill=white,font=\sffamily\bfseries\smallfont] at (26,50.91){0.01213};
 \fill[navy] (63,50.222) circle(1.15);
 \node[text=navy,fill=white,font=\sffamily\bfseries\smallfont] at (63,39.42){0.01634};
-\node[font=\sffamily\bfseries\tablefont,text=sea] at (126,68){前后差 $S$ 增加多少};
+\node[font=\sffamily\bfseries\tablefont,text=sea] at (126,68){前后差 $S_{\rm read}$ 增加多少};
 \draw[line] (98,11)--(160,11);
 \node[anchor=east,text=mute,font=\sffamily\tinyfont] at (97,11){0};
 \draw[line] (98,23)--(160,23);
@@ -488,21 +631,21 @@ S=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\tex
 \fill[sea] (147,49.597) circle(1.15);
 \node[text=sea,fill=white,font=\sffamily\bfseries\smallfont] at (147,38.80){0.00804};
 \figend
-\captionline{图 6}{早期循环重算，种子 9。取另外 64 篇故事，每 4 篇一批，各自计算方向、在本批测量并复原。每条细线连接同一批的两种调整，粗线为平均值。两图纵轴分别标度，单位为 nat/目标。}
+\captionline{图 9}{早期循环重算，种子 9。取另外 64 篇故事，每 4 篇一批，各自计算方向、在本批测量并复原。每条细线连接同一批的两种调整，粗线为平均值。两图纵轴分别标度，单位为 nat/目标。}
 
-\par 16 批中，分别调整都能走得更远。同步调整保留了 74.2\% 的平均损失降幅，与本次起点的一阶预测 74.2\% 一致。专门增大 $S$ 时，同步组保留了 70.1\% 的移动幅度。
+\par 16 批中，分别调整都能走得更远。同步调整保留了 74.2\% 的平均损失降幅，与本次起点的一阶预测 74.2\% 一致。专门增大 $S_{\rm read}$ 时，同步组保留了 70.1\% 的移动幅度。
 
 \captionline{表 5}{把步长减半，或改用独立训练 1,000 步的末层共享模型。比例为同步组平均变化量除以分别组平均变化量。两列来自两次实验。}
 \tstart\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}\toprule
-起始模型&总步长&保留的损失降幅&保留的 $S$ 增量\\\midrule
+起始模型&总步长&保留的损失降幅&保留的 $S_{\rm read}$ 增量\\\midrule
 循环重算 & 0.008 & 74.2\% & 70.1\%\\
 循环重算 & 0.004 & 74.2\% & 70.1\%\\
 末层共享 & 0.008 & 72.2\% & 69.8\%\\
 末层共享 & 0.004 & 72.2\% & 69.8\%\\
 \bottomrule
 \end{tabular*}\tend
-\par \boldt{只降低预测损失时，读取重心会往哪边走？} 回到图 6 左侧的重算模型，保持这一步不变，再测一次前后差。两组的 $S$ 都从 $-0.03841$ 出发，16 批全部向前段移动。同步组平均变化 $-0.00096$，分别组为 $-0.00137$，同步组每批移动都更少。
-\par \boldt{共享限制了调整幅度，却没有规定调整方向。} 图 3 中逐轮重算的两段平均代价接近，但仅凭共享推不出两轮必然趋同。要理解复用后重心为什么后移，还得看第二轮读到了什么。
+\par \boldt{只降低预测损失时，读取重心会往哪边走？} 回到图 9 左侧的重算模型，保持这一步不变，再测一次前后差。两组的 $S_{\rm read}$ 都从 $-0.03841$ 出发，16 批全部向前段移动。同步组平均变化 $-0.00096$，分别组为 $-0.00137$，同步组每批移动都更少。
+\par \boldt{共享限制了调整幅度，却没有规定调整方向。} 图 6 中逐轮重算的两段平均代价接近，但仅凭共享推不出两轮必然趋同。要理解复用后重心为什么后移，还得看第二轮读到了什么。
 
 \qnext{固定首轮，只改第二轮的读法}{任务二（b）\quad 两轮如何分工}
 共用投影矩阵的两轮，仍能用不同的输入提出不同的查询。为什么让第二轮读取首轮保留的 KV，会使读取重心后移？回到 Lucy 的故事。如果首轮在结尾处漏读了名字，开头的键值仍然完好。第二轮用新的查询再找一次，就有机会补上。若两次读取能互相补偿，第一轮已经受阻时，再遮第二轮应当损失更大。
@@ -517,7 +660,7 @@ S=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\tex
 逐层回放&0.09209&0.15780&0.06571\\\bottomrule
 \end{tabular*}\tend
 \par 独立八层的额外代价只有 0.01838，三种循环模型均超过 0.062。循环重算时已有这种补偿，复用后仍然保留。那为什么首轮受阻的代价还会降低？我们把首轮的计算固定下来。
-\par 沿用第 7 页的两套早期权重和 64 篇故事，从未经改动的原始参数出发。对每套权重，保持首轮输入、参数和计算不变，让第二轮先用重算，再改用逐层回放。两种读法都测一次正常预测和两次遮挡。
+\par 沿用第 9 页的两套早期权重和 64 篇故事，从未经改动的原始参数出发。对每套权重，保持首轮输入、参数和计算不变，让第二轮先用重算，再改用逐层回放。两种读法都测一次正常预测和两次遮挡。
 \figstart
 \fill[paper] (0,0) rectangle (165,54);
 \node[anchor=west,font=\sffamily\bfseries\smallfont,text=mute] at (1,49){训练时的读法};
@@ -542,13 +685,13 @@ S=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\tex
 \fill[sea] (92,11.10) rectangle (120.698,15.70);
 \node[anchor=east,text=sea,font=\sffamily\bfseries\smallfont] at (163,13.40){$+0.01304$};
 \figend
-\captionline{图 7}{同一份权重临时切换第二轮的读法，比较每次遮挡相对各自正常预测的损失增量。负值表示切换到回放后，同样的遮挡造成的损失更小。单位 nat/目标。}
+\captionline{图 10}{同一份权重临时切换第二轮的读法，比较每次遮挡相对各自正常预测的损失增量。负值表示切换到回放后，同样的遮挡造成的损失更小。单位 nat/目标。}
 \par 两套权重都出现了相同的方向。切换到回放后，首轮受遮的代价下降，次轮受遮的代价上升，前后差分别向次轮移动 0.02027 和 0.03035。这两套早期权重仍然更怕遮首轮，但差距已经缩小。可见，首轮计算完全相同时，第二轮也会改变首轮漏读的后果。
 \par 正常预测的结果却一好一坏。换成回放，第一套权重的交叉熵升高 0.09469，第二套降低 0.03658。这里恰好能看出文献 \refs{6} 所强调的区别。切换读法足以移动读取重心，而预测质量还取决于模型怎样学会使用这些记录。
 
 \qnext{第二轮怎样训练首轮写入的内容}{任务二（b）\quad 沿缓存返回的误差}
 如果第二轮能重新查找 Lucy，第一轮就有两项工作。它可以在结尾直接回看开头，也要在开头写下日后能被找到的记录。前面的遮挡只拿走第一种机会。要验证第二种作用，可以沿着预测误差往回追，检查\boldt{第二轮的读取能否反过来训练首轮的写入参数}。
-\par 第 5 页表明，同一个输出投影收到两轮的梯度之和。复用 KV 进一步改变了首轮梯度的来源。第二轮既接收首轮末状态 $H_4$，也直接读首轮的缓存。把经末状态返回的梯度记作 $h$，沿缓存直接返回的梯度记作 $k$。对于首轮的参数，梯度可分为两项
+\par 第 7 页表明，同一个输出投影收到两轮的梯度之和。复用 KV 进一步改变了首轮梯度的来源。第二轮既接收首轮末状态 $H_4$，也直接读首轮的缓存。把经末状态返回的梯度记作 $h$，沿缓存直接返回的梯度记作 $k$。对于临时展开后的首轮参数，梯度可分为两项
 \[
  g_1=\underbrace{h}_{\text{经首轮末状态返回}}+\underbrace{k}_{\text{经缓存返回}} .
 \]
@@ -568,7 +711,7 @@ S=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\tex
 \node[text=sea] at (111,5){每次可读};
 \node[text=mute,font=\sffamily\tinyfont] at (80,21.5){只在下路停止反传，前向完全不变};
 \figend
-\captionline{图 8}{以统一读 D 为例。前向沿箭头传递，误差反向返回。回放时则由各层向第二轮对应层提供 KV。}
+\captionline{图 11}{以统一读 D 为例。前向沿箭头传递，误差反向返回。回放时则由各层向第二轮对应层提供 KV。}
 \par 以最后一个物理层 D 为例。它从 C 的输出 $H_3$ 产生键和值。它自己的查询、输出投影和前馈网络都没有参与产生这份记录。由此可以提前判断，切断缓存反馈会改变 D 的键值投影梯度，却不会直接改变 D 的这三个分支。在回放中，第 7 次读首轮 C 的 KV，第 8 次读首轮 D 的 KV。首轮 C 的输出参与了 D 的写入，因此连 C 的输出投影也能收到沿 D 的缓存返回的梯度。
 
 \captionline{表 7}{只去掉缓存反传后，首轮各参数组的梯度方向转过的角度。种子 9，5,000 步，64 篇平均损失，单位为度。}
@@ -582,7 +725,7 @@ S=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\tex
 \par \boldt{首轮既要为当下读，也要为后续写。} 遮住它在结尾的直接读取，只测到了第一项工作。沿缓存返回的梯度则指明了第二项工作由哪些参数承担。第二轮不再调用自己的键值投影，首轮的键值投影却会同时收到两条路径的反馈。即使首轮在结尾漏读了名字，它仍可通过写好开头的记录帮助后续预测。
 
 \qnext{哪一次读取支撑了预测优势}{任务二（b）\quad 两轮如何分工}
-现在可以回到第 3 页的结果。逐层回放比重算预测得更准，这份优势是否依赖第二轮重新查阅前文？终评用连续的验证语料。这里把两个模型放回图 3 的同一批故事上，计算\boldt{重算的交叉熵减去回放的交叉熵}。正值表示回放在相同条件下预测得更准。
+现在可以回到第 5 页的结果。逐层回放比重算预测得更准，这份优势是否依赖第二轮重新查阅前文？终评用连续的验证语料。这里把两个模型放回图 6 的同一批故事上，计算\boldt{重算的交叉熵减去回放的交叉熵}。正值表示回放在相同条件下预测得更准。
 \figstart
 \fill[fog] (0,48) rectangle (165,84);
 \draw[line] (0,46)--(165,46);
@@ -625,21 +768,184 @@ S=(L_{\text{遮后段}}-L)-(L_{\text{遮前段}}-L)=L_{\text{遮后段}}-L_{\tex
 \fill[burn] (99.6384,15) circle(1.45);
 \node[anchor=east,text=burn,font=\sffamily\bfseries\tablefont] at (164,15){0.03360};
 \figend
-\captionline{图 9}{逐层回放相对分轮重算的预测优势。每个点对应同一批故事的一种条件，横线为按故事配对重抽的 95\% 区间。虚线处两种模型的平均损失相等。}
+\captionline{图 12}{逐层回放相对分轮重算的预测优势。每个点对应同一批故事的一种条件，横线为按故事配对重抽的 95\% 区间。虚线处两种模型的平均损失相等。}
 
 不遮挡时，回放每个目标少损失 0.02360。只遮首轮，两模型的差距扩大到 0.03988。只遮次轮，差距缩到 0.00021。相对正常条件，挡住次轮使优势减少 0.02339，配对 95\% 区间为 $[0.01468,0.03218]$。因此，\boldt{在这批故事上，挡住第二轮回看前文的机会，回放的平均优势就几乎消失了。}
-\par 这与图 3 是同一批预测。遮次轮使回放多损失 0.09209，使重算多损失 0.06870，两者之差刚好是 0.02339。如果优势主要来自离输出最近的最后一次读取，单独遮第 8 次就该有类似效果。
-\par 图 9 下半部显示了一个反例。保留第 8 次、仅遮第 5 至 7 次，优势只剩 0.00640。反过来只遮第 8 次，优势却扩大到 0.03360。单遮第 7 次已能把优势压到 0.00619。第 7 次在两种模型中都使用物理层 C，回放读取第 3 次已有的键值，重算则读第 7 次新写的键值。只遮这一次，回放优势就减少 0.01740，配对 95\% 区间为 $[0.01210,0.02291]$。
+\par 这与图 6 是同一批预测。遮次轮使回放多损失 0.09209，使重算多损失 0.06870，两者之差刚好是 0.02339。如果优势主要来自离输出最近的最后一次读取，单独遮第 8 次就该有类似效果。
+\par 图 12 下半部显示了一个反例。保留第 8 次、仅遮第 5 至 7 次，优势只剩 0.00640。反过来只遮第 8 次，优势却扩大到 0.03360。单遮第 7 次已能把优势压到 0.00619。第 7 次在两种模型中都使用物理层 C，回放读取第 3 次已有的键值，重算则读第 7 次新写的键值。只遮这一次，回放优势就减少 0.01740，配对 95\% 区间为 $[0.01210,0.02291]$。
 
 \par 第 8 次受遮时，回放和重算分别多损失 0.04747 和 0.05747。两者都依赖最后一次读取，重算更怕失去它。第 7 次受遮时，两者分别多损失 0.02243 和 0.00503。\boldt{回放自身最依赖第 8 次读取，但它相对重算的优势对第 7 次更加敏感。}
 \callout{两轮怎样分工？}{两轮的梯度很早就出现分化，共用权重要求它们合并为一次调整。逐轮重算时，前后两段分担读取前文的工作。复用 KV 后，首轮写下一份供两轮使用的记录，第二轮用新的查询重读，并把误差传回写入参数。挡住第二轮重读，回放的预测优势几乎消失。}
 
+\qnext{从两轮分工得到两个选层预测}{任务二（b）\quad 从机制到预测}
+\noindent\boldt{哪两层需要看得远，哪两层需要分开学？}\quad 把刚才的遮挡实验和梯度实验放到同一份逐层回放权重上，就能对这两个问题分别给出预测。以下把每轮最先调用的两个物理层称为 AB，最后两个称为 CD。AB 包括第 1、2、5、6 次调用，横跨两轮。
+\captionline{表 8}{种子 9 逐层回放的终步诊断。每次单独遮挡一处，报告遮挡后减正常的 CE。}
+\begin{btable}{lcrrrr}
+物理层 & 调用序号 & 首轮遮挡 \(\Delta\)CE & 次轮遮挡 \(\Delta\)CE & \(W^O\) 梯度范数比 & 梯度余弦\\\midrule
+A & 1、5 & 0.004554 & 0.001144 & 7.65 & 0.129\\
+B & 2、6 & 0.001042 & 0.000083 & 5.30 & 0.177\\
+C & 3、7 & 0.018091 & 0.022434 & 2.45 & 0.299\\
+D & 4、8 & 0.020024 & 0.047468 & 1.62 & 0.458\\
+\end{btable}
+\bnote{遮挡代价取 256 篇故事的均值，单位为 nat/目标。取其中 64 篇，分别求每次调用的平均梯度，再算首轮与次轮的范数比和方向余弦。两轮的投影在拆开测量时保持相同数值。}
+
+\par \boldt{读取前文的代价集中在 CD。}对每篇故事，将同一对物理层四次单独遮挡的损失增量取平均。AB 的平均代价为 0.001706，CD 为 0.027004。256 篇中有 200 篇的 CD 代价更大。按故事配对，差值为 0.025299，重抽 5,000 次的 95\% 区间为 $[0.020971,0.029606]$。如果只有两层能保留完整历史，我们预测应把它们留给 CD。
+
+\figstart
+\fill[paper] (0,0) rectangle (166,55);
+\foreach \origin/\t/\endp/\cut in {43/127/128/64,110/158/159/95}{
+\begin{scope}[shift={(\origin,0)}]
+\node[font=\sffamily\bfseries\smallfont] at (25,49){查询位置 $t=\t$};
+\foreach \y/\a/\col in {35/0/navy,22/96/burn,9/\cut/sea}{
+\fill[white] (0,\y-3) rectangle (50,\y+3);
+\fill[line] (0,\y-3) rectangle ({\a*50/160},\y+3);
+\fill[\col] ({\a*50/160},\y-3) rectangle ({\endp*50/160},\y+3);
+\draw[ink!40,line width=.35pt] (0,\y-3) rectangle (50,\y+3);
+\pgfmathtruncatemacro{\nn}{\endp-\a}
+\node[anchor=west,text=\col,font=\sffamily\bfseries\smallfont] at (50,\y){\nn};
+\node[sm,text=mute] at ({(\a+\endp)*25/160},\y+5.9){$\a\ \text{至}\ \t$};}
+\end{scope}}
+\foreach \y/\a/\col in {35/完整因果历史/navy,22/只遮最早 96 个/burn,9/最近 64 个/sea}{
+\node[text=\col,anchor=west,font=\sffamily\bfseries\smallfont] at (3,\y){\a};}
+\figend
+\captionline{图 13}{同一段 160 个词元，位置从 0 开始。彩色区间内的键可直接读取，灰色为被挡住的历史，白色为未来。右侧标明可见键数。遮挡只改一次调用的计分区，短窗从训练开始就改变两轮的每个位置。}
+
+\par \boldt{两轮想怎样改变读出，差异却集中在 AB。}以 A 为例，首轮的输出投影梯度是次轮的 7.65 倍，方向余弦仅 0.129。两轮都可以从合并梯度中受益，但同样改动一份矩阵，很难同时满足两种幅度。D 的倍数降至 1.62，方向也更接近。因此，若只能给两层增加独立输出投影，我们预测优先放开 AB 会更有利。
+\callout{两项可以分别检验的预测}{固定投影共享方式，短窗放 AB 应优于放 CD。固定 AB 短窗，独立输出投影放 AB 应优于放 CD。前者来自去掉一段信息的代价，后者来自共用一个更新方向的代价。}
+
+\qnext{两项换位对照与六组重训}{任务三\quad 分层设计与重训}
+\chapterline{四\quad 固定预算，交换短窗与独立投影的层位}
+YOCO 和 CLA 将写入与读取分开，逐层回放保留了每层自己的记录。我们在回放上再做两个选择。短窗限制每层能查到多远，独立的输出投影 $W^O$ 则允许两轮把查到的内容以不同方式写回隐藏状态。图 14 展开同时改动两处的模型 WS。
+\figstart
+\fill[paper] (0,0) rectangle (166,90);
+\foreach \y/\n/\name in {67/1/首轮,19/2/次轮}{
+\node[font=\sffamily\bfseries\smallfont,text=ink] at (8,\y){\name};
+\foreach \x/\l/\i/\col/\r in {30/A/1/sea/64,69/B/2/sea/64,108/C/3/navy/512,147/D/4/navy/512}{
+\pgfmathtruncatemacro{\seq}{\i+4*(\n-1)}
+\draw[draw=\col,fill=white,line width=.6pt] (\x-15,\y-12) rectangle (\x+15,\y+12);
+\node[text=\col,font=\sffamily\bfseries\smallfont] at (\x,\y+8.3){\l\quad 第 \seq\ 次};
+\node[parx,minimum width=24mm,minimum height=5mm] at (\x,\y+1.7){$W^O_{\mathrm{\l}\ifnum\i<3 ,\n\fi}$\ \ifnum\i<3 分轮\else 共享\fi};
+\node[text=\col,sm] at (\x,\y-4.6){\ifnum\n=1 留存\else 读取\fi\ \r\ 个位置};
+\draw[draw=line,fill=paper] (\x-12,\y-10) rectangle (\x+12,\y-7.5);
+\fill[\col] ({\x+12-24*\r/512},\y-10) rectangle (\x+12,\y-7.5);}
+\foreach \x in {45,84,123}{\draw[ray](\x,\y)--(\x+9,\y);}}
+\draw[res](162,67)--(164.5,67)--(164.5,85)--(12.8,85)--(12.8,19)--(15,19);
+\node[fill=paper,sm,text=burn] at (84,85){首轮末状态 $H_4$ 传给次轮 A};
+\foreach \x/\l/\col/\rng in {30/A/sea/448\,\text{至}\,511,69/B/sea/448\,\text{至}\,511,108/C/navy/0\,\text{至}\,511,147/D/navy/0\,\text{至}\,511}{
+\draw[mem,\col] (\x,55)--(\x,31);
+\node[boxx,draw=\col,align=center,sm,text=\col,minimum width=23mm,minimum height=13mm] at (\x,43){$\mathrm{KV}_{\l}$\\$\rng$};}
+\node[sm,anchor=west,text=mute] at (14,3){短条为可保留的历史比例。四条纵线只传递键和值，查询由各次调用现场生成。};
+\figend
+\captionline{图 14}{WS 在位置 511 的解码状态。AB 各留最近 64 个位置，CD 各留全部 512 个。两轮的 $W^O_{\mathrm{A},1}$ 与 $W^O_{\mathrm{A},2}$ 初值相同，之后独立更新。C 两次均用 $W^O_{\mathrm C}$。所有层的查询和前馈权重仍跨轮共享。}
+\captionline{表 9}{六组模型及终评。短窗、分轮两列分别指短窗层与分轮投影层。CE、PPL 均先逐种子计算再取平均。}
+\begin{btable}{lccrrrr}
+组别 & 短窗 & 分轮 & 参数量 & KV（MiB） & 终评 CE & 终评 PPL\\\midrule
+R  & 无 & 无 & 33,169,920 & 4.00 & 1.48059 & 4.3956\\
+W  & AB & 无 & 33,169,920 & 2.25 & 1.46234 & 4.3161\\
+C  & CD & 无 & 33,169,920 & 2.25 & 1.50480 & 4.5033\\
+S  & 无 & AB & 33,694,208 & 4.00 & 1.47174 & 4.3568\\
+\textbf{\color{sea}WS} & AB & AB & 33,694,208 & 2.25 & 1.45321 & 4.2768\\
+D  & AB & CD & 33,694,208 & 2.25 & 1.45387 & 4.2796\\
+\end{btable}
+\bnote{短窗含当前位置。缓存按单序列长度 512、BF16 计。组名 C、D 是换位对照，表中 AB、CD 才表示物理层。W 与 C 只交换短窗位置，WS 与 D 只交换分轮投影的位置。}
+\par 六组均沿用表 1 末三行的训练设置，种子 9、19、29 各从头训练 5,000 步，共 18 次。统一使用 RTX 4090，同种子先初始化共同参数，再将需拆分的投影逐值复制。基线 R 同批重训，均值为 4.3956，表 2 的 4.3969 仅用于上一轮实验。
+
+\qnext{窗口位置与独立投影的终评比较}{任务三\quad 两项预测的检验}
+\noindent\boldt{保留完整历史的位置决定了缩窗的收益。}\quad 全局回放的平均困惑度为 4.3956。把短窗放在 AB，困惑度降至 4.3161。把完全相同的短窗移到 CD，却升至 4.5033。两个模型的参数、缓存和有效深度相同，只有能直接查阅完整历史的层不同。
+\captionline{表 10}{同种子终评 CE 差，单位为 nat/目标。前两行是预先确定的位置比较。末列是三个配对差的样本标准差。}
+\begin{btable}{llrrrrr}
+比较 & 考察因素 & 种子 9 & 种子 19 & 种子 29 & 均值 & 标准差\\\midrule
+\textbf{W\ensuremath{-}C} & 短窗位置 & \(-0.041556\) & \(-0.043707\) & \(-0.042117\) & \(-0.042460\) & 0.001116\\
+\textbf{WS\ensuremath{-}D} & 投影位置 & \(+0.000125\) & \(+0.002011\) & \(-0.004105\) & \(-0.000656\) & 0.003132\\\midrule
+W\ensuremath{-}R & AB 缩窗 & \(-0.014923\) & \(-0.019787\) & \(-0.020020\) & \(-0.018244\) & 0.002878\\
+S\ensuremath{-}R & 全局下 AB 分轮 & \(-0.004557\) & \(-0.007182\) & \(-0.014802\) & \(-0.008847\) & 0.005321\\
+WS\ensuremath{-}W & 短窗下 AB 分轮 & \(-0.008785\) & \(-0.006333\) & \(-0.012275\) & \(-0.009131\) & 0.002986\\
+D\ensuremath{-}W & 短窗下 CD 分轮 & \(-0.008910\) & \(-0.008344\) & \(-0.008170\) & \(-0.008475\) & 0.000387\\
+WS\ensuremath{-}R & 联合改动 & \(-0.023709\) & \(-0.026119\) & \(-0.032295\) & \(-0.027374\) & 0.004429\\
+\end{btable}
+\bnote{每组在 0 至 63 号验证块上监控。终评用第 5,000 步权重在 64 至 255 号块上计算，沿用任务二的 98,304 个目标。负值表示左侧模型更好。PPL 相对变化按种子分别算 $\exp(L_X-L_Y)-1$ 后取均值，$L_X$ 为该组终评 CE。}
+\par 在三个种子上，AB 短窗相对 CD 短窗的 CE 降幅都超过 0.041，困惑度平均低 4.16\%。这验证了第一个预测。图 14 还说明了 AB 在第二轮能从哪里得到前文。即使当前窗口看不到故事开头，首轮 CD 仍可以把开头的信息带到结尾，再经 $H_4$ 传给次轮 AB。缩窗改变的是这两层\boldt{亲自回看}前文的机会。
+\par \boldt{增加独立投影有收益，位置却没有稳定的胜者。}在 AB 短窗下，解除 AB 或 CD 投影共享，三个种子都比 W 更好。两种方案直接相比，WS 只在种子 29 领先。这个种子上的优势足以扭转三次的均值。若只看种子 9 和 19，WS 的 CE 平均还高 0.001068。第二个预测没有得到稳定支持。
+\par 短窗会放大独立投影的收益吗？全局下拆分 AB，CE 平均降低 0.008847。AB 短窗下拆分同样两层，平均降低 0.009131。把两次改动的效果相减，得到交互项
+\[
+ I=(L_{\mathrm{WS}}-L_{\mathrm W})-(L_{\mathrm S}-L_{\mathrm R}).
+\]
+三个种子依次为 $-0.004228$、$+0.000849$、$+0.002527$，平均 $-0.000284$。两项改动的平均收益接近相加，种子间未见稳定的额外增益。
+\callout{资源代价}{两个短窗层使每条序列的缓存位置从 $4\times512$ 降至 $2\times512+2\times64$。每个位置的键和值合计 2,048 字节，常驻 KV 从 4.00 降至 2.25 MiB。WS 另增加 $2\times512^2$ 个参数（1.58\%）。与 R 比，WS 的困惑度平均降低 2.70\%，训练吞吐从每秒 13.43 万降至 11.05 万词元（三个种子的训练中位数取平均），峰值分配显存从约 1,861 增至 1,880 MiB。本轮未测生成延迟。}
+
+\qnext{为何局部梯度看好前两层}{任务三\quad 单步与完整训练}
+\noindent\boldt{第二个预测为什么会落空？}\quad 一种可能是选层时只看了范数比和夹角，漏掉了梯度的绝对大小。另一种可能是，梯度确实指出了眼下最需要独立调整的层，但这种需要会随训练改变。回到第 8 页，在相同总步长下，只准两层分轮调整。此时可以精确算出应该选哪两层。
+\par 冻结投影以外的参数。记 \(g_{ir}\) 为同一 CE 对第 \(i\) 个物理层第 \(r\) 轮输出投影的梯度。给定可分轮的层集合 \(J\)，限定八份投影的改动满足
+\[
+ \sum_{i,r}\|\Delta_{ir}\|_F^2\leq\varepsilon^2,\qquad
+ \Delta_{i1}=\Delta_{i2}\quad(i\notin J).
+\]
+未分轮的层仍然可以调整。对这些层，梯度在同步改动方向上的正交投影是两份相同的 \((g_{i1}+g_{i2})/2\)。解除共享后，额外允许两份矩阵作大小相等、方向相反的改动。记
+\[
+ B_0=\tfrac12\sum_i\|g_{i1}+g_{i2}\|_F^2,\qquad
+ d_i=\tfrac12\|g_{i1}-g_{i2}\|_F^2 .
+\]
+由正交分解和柯西不等式，最大一阶降损为
+\[
+ \mathcal D(J)=\max_{\Delta}\left(-\sum_{i,r}\langle g_{ir},\Delta_{ir}\rangle_F\right)
+ =\varepsilon\sqrt{B_0+\sum_{i\in J}d_i}.
+\]
+当投影非零时，沿投影后的负梯度走满步长即可取等。各层投影同样大，因此只需选 \(d_i\) 最大的两层。
+\captionline{表 11}{终步梯度复算。左侧为各层 \(d_i\)，右侧为 \(\mathcal D(J)/\mathcal D(\mathrm{ABCD})\)。先在种子内计算再平均。}
+\begin{btable}{lrrrrrrr}
+基点 & \(d_{\mathrm A}\) & \(d_{\mathrm B}\) & \(d_{\mathrm C}\) & \(d_{\mathrm D}\) & 全共享 & 仅 AB 分轮 & 仅 CD 分轮\\\midrule
+R & 0.07791 & 0.03298 & 0.02039 & 0.00937 & 74.35\% & 95.15\% & 80.46\%\\
+W & 0.10637 & 0.03391 & 0.01415 & 0.00603 & 74.27\% & 97.14\% & 77.97\%\\
+\end{btable}
+\bnote{用 R、W 的终步权重作事后检验，沿用任务二的 64 篇故事，每篇取末 32 个目标。梯度先在整批上求平均，再计算各项。不做权重更新。分母为允许四层全部分轮时的最大一阶降损。}
+\par 六份共享模型无一例外，均有 $d_{\rm A}>d_{\rm B}>d_{\rm C}>d_{\rm D}$。在 W 上，同步调整只能保留 74.27\% 的最大一阶降幅。放开 AB 就能达到 97.14\%，放开 CD 仅达到 77.97\%。把梯度的绝对大小也算进去，局部最优选择仍然是 AB。
+\par 设两轮梯度的范数为 $a,b$，方向余弦为 $c$。展开平方可得
+\[
+ d_i=\underbrace{\tfrac12(a-b)^2}_{\text{需要走不同的距离}}+\underbrace{ab(1-c)}_{\text{需要沿不同的方向走}} .
+\]
+在 W 上，第一项占 $d_{\rm A}+d_{\rm B}$ 的比例按种子平均为 73.15\%。\boldt{AB 损失的自由主要是两轮各走多远。}即使梯度方向相近，共用一份投影也无法让首轮大改、次轮小改。
+\par 这个最优解针对固定的一份权重和一批故事。完整训练从共同的随机初值开始，其他矩阵同时变化，AdamW 还会根据各坐标的历史梯度调整步长。要看最初的优势能保留多久，需要把训练轨迹和终评放在一起。
+
+\qnext{训练轨迹与结论}{任务三\quad 训练轨迹与结论}
+\noindent 再看训练过程。每隔 100 步在相同的 64 个监控块上测量一次 CE。三个种子中，W 对 C 的优势在全部 50 个时点都存在。WS 对 D 的优势则主要出现在前 1,000 步，随后两条损失曲线很快靠拢。
+\figstart
+\fill[paper] (0,0) rectangle (166,74);
+\node[stepname] at (2,69){训练过程中，左组比右组低多少 CE？};
+\node[desc,anchor=east] at (163,69){正值代表左组占优，单位为 nat/目标};
+\foreach \y/\l in {12/0,28/0.05,44/0.10,60/0.15}{
+\draw[line](16,\y)--(146,\y);\node[sm,anchor=east] at (15,\y){\l};}
+\foreach \x/\l in {25/1,54/2,83/3,112/4,141/5}{
+\node[sm,text=mute] at (\x,5.5){\l,000 步};}
+\draw[sea,line width=1.15pt] (25,54.22)--(54,36.13)--(83,31.01)--(112,28.59)--(141,26.27);
+\draw[burn,line width=1.15pt] (25,23.55)--(54,14.03)--(83,13.31)--(112,12.8)--(141,12.92);
+\foreach \x/\h/\n/\j/\m in {25/54.22/0.1319/23.55/0.0361,54/36.13/0.0754/14.03/0.0063,83/31.01/0.0594/13.31/0.0041,112/28.59/0.0518/12.8/0.0025,141/26.27/0.0446/12.92/0.0029}{
+\fill[sea](\x,\h)circle(.93mm);\node[text=sea,sm]at(\x,\h+3.8){\n};
+\fill[burn](\x-0.85,\j-0.85)rectangle(\x+0.85,\j+0.85);\node[text=burn,sm]at(\x,\j+4){\m};}
+\node[text=sea,anchor=west,sm] at (145,26.27){W 对 C};
+\node[text=burn,anchor=west,sm] at (145,12.92){WS 对 D};
+\figend
+\captionline{图 15}{按千步分段，每段取 10 次监控、三个种子的均值。为直观展示优势，画的是右组减左组，符号与表 10 相反。横轴标明每段的结束步数。}
+
+\captionline{表 12}{固定第 5,000 步权重，仅更换验证文本。与表 10 一致，数值为左组减右组的 CE。}
+\begin{btable}{llrrrc}
+对照 & 验证文本 & 种子 9 & 种子 19 & 种子 29 & 左组胜出\\\midrule
+W$-$C & 64 个监控块 & $-0.040751$ & $-0.039594$ & $-0.040915$ & 3/3\\
+ & 192 个终评块 & $-0.041556$ & $-0.043707$ & $-0.042117$ & 3/3\\\midrule
+WS$-$D & 64 个监控块 & $-0.002920$ & $-0.002995$ & $+0.002017$ & 2/3\\
+ & 192 个终评块 & $+0.000125$ & $+0.002011$ & $-0.004105$ & 1/3\\
+\end{btable}
+\par \boldt{只换文本，短窗换位的三个种子全部维持原排序，投影换位却全部反号。}再逐块比较，先对三个种子取平均，W 在 192 块中赢了 186 块，WS 只赢了 99 块。这些块反映文本间的差异，独立训练仍各有三次。
+\chapterline{结论}
+\noindent\boldt{两轮共用参数，仍有不同的学习需求。}循环让两轮梯度相加，同一矩阵只能接受一种改动。两轮梯度很早就分化，第一轮往往希望走得更远。同步调整限制了改变分工的幅度，向前移还是向后移则取决于读取路径和训练目标。
+\par \boldt{第二轮再读一次，是为了用更新后的状态重新选择前文。}逐层回放让首轮为两轮写入，次轮带着首轮处理后的语境再查一次，预测误差沿这条路径返回写入端。回放自身最怕失去第 8 次读取，但它领先重算的部分对第 7 次更敏感。只看距离输出还有几层，会漏掉这个区别。
+\par \boldt{在这组模型上，应优先把完整历史留给每轮后两层。}这条选择既有逐层干预支持，也经受了等预算换位重训。单改窗口就能少存 43.75\% 的 KV，困惑度降低 1.81\%。若还可增加两份输出投影，两种位置都有收益。前两层在单步上最需要分开调整，经过 5,000 步共同适应后，这个局部排序已不足以决定终评胜负。
+
 \qnext{实验口径、参考文献与贡献}{复现说明与参考文献}
 \chapterline{实验口径与复现}
-使用 TinyLlama 分词器，在每篇末尾加入 EOS 后拼接序列。优化器 AdamW 采用 $(0.9,0.999)$、权重衰减 0.01，使用 BF16 混合精度。终评取独立的 192 个连续验证块，共 98,304 个预测目标，$\PPL=\exp(\CEn)$。种子 9 训练用 RTX 3090，种子 19、29 用 RTX 4090。解码速度均取同一张 RTX 4090 的 FP32 结果，批量 64，预填充 384 个位置后逐个输入 128 个真实词元，报告七轮测量中位数。
-\par 正式机制实验取种子 9。遮挡用终评块之外的 256 篇故事，取各篇末 160 个词元，查询位置 127 至 158，遮挡键位置 0 至 95，从 0 编号。图 9 按故事配对重抽 5,000 次，随机种子 966，取均值分布的 2.5\% 和 97.5\% 分位数。区间反映同一权重下故事抽样的变化。图 4 的 8 篇和表 3、7 的 64 篇均取自这批故事。
-\par 图 6、7 使用独立训练的 1,000 步预实验权重和另 64 篇故事。图 6 用 CPU、FP32，沿展开梯度或其在同步改动上的正交投影，归一化再施加指定步长。每次均从原值起步，其他参数冻结。这里测量同批局部响应，不使用 AdamW 或累积更新。图 6 左侧同步组与分别组的 $S$ 变化差为 0.00042，按批配对重抽 10,000 次的 95\% 区间为 $[0.00034,0.00053]$。图 7 从重算切至回放，前后差变化的配对 95\% 区间依次为 $[0.01186,0.02904]$、$[0.01985,0.04129]$。
-\par 表 7 按余弦定理由三个范数求出 $\angle(h+k,h)$。实验记录、单步改动脚本及复算入口见\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/main/report}{项目仓库的报告目录}。
+使用\href{https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0}{TinyLlama 分词器}，在每篇末尾加入 EOS 后拼接序列。优化器 AdamW 采用 $(0.9,0.999)$、权重衰减 0.01，使用 BF16 混合精度。终评取与监控集分开的 192 个连续验证块，共 98,304 个预测目标，$\PPL=\exp(\CEn)$。任务二种子 9 训练用 RTX 3090，种子 19、29 用 RTX 4090。表 1 解码速度取同一张 RTX 4090 的 FP32 结果，批量 64，预填充 384 个位置后逐个输入 128 个真实词元，报告七轮测量中位数。
+\par 任务二正式机制实验取种子 9。遮挡用终评块之外的 256 篇故事，取各篇末 160 个词元，查询位置 127 至 158，遮挡键位置 0 至 95，从 0 编号。图 12 按故事配对重抽 5,000 次，随机种子 966，取均值分布的 2.5\% 和 97.5\% 分位数。区间反映同一权重下故事抽样的变化。图 7 的 8 篇和表 3、7 的 64 篇均取自这批故事。
+\par 图 9、图 10 使用独立训练的 1,000 步预实验权重和另 64 篇故事。图 9 用 CPU、FP32，沿展开梯度或其在同步改动上的正交投影，归一化再施加指定步长。每次均从原值起步，其他参数冻结。这里测量同批局部响应，不使用 AdamW 或累积更新。图 9 左侧同步组与分别组的 $S_{\rm read}$ 变化差为 0.00042，按批配对重抽 10,000 次的 95\% 区间为 $[0.00034,0.00053]$。图 10 从重算切至回放，前后差变化的配对 95\% 区间依次为 $[0.01186,0.02904]$、$[0.01985,0.04129]$。
+\par 表 7 按余弦定理由三个范数求出 $\angle(h+k,h)$。实验记录、单步改动脚本及复算入口见\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/main/report}{项目仓库的报告目录}。表 8 至 11 的逐块终评和梯度复算见\href{https://github.com/david-yang-2008/looped-and-YOCO-transformer/tree/0f0bded3a0bf9dab682621b2452b5aad676f6f7d/experiment\%203}{任务三实验归档}。
 
 \sub{参考文献与实验资料}
 \begingroup\smallfont\setlength{\parskip}{3.3pt}
